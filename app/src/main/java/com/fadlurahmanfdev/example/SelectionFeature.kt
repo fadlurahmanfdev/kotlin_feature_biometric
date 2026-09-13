@@ -2,36 +2,40 @@ package com.fadlurahmanfdev.example
 
 import android.os.Build
 import android.os.Bundle
+import android.util.Base64
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.biometric.BiometricPrompt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.fadlurahmanfdev.example.data.FeatureAction
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.ListExampleAdapter
-import com.fadlurahmanfdev.mark_biometric.api.MarkAuthenticator
-import com.fadlurahmanfdev.mark_biometric.api.callback.SecureAuthenticationDecryptCallback
-import com.fadlurahmanfdev.mark_biometric.api.callback.SecureAuthenticationEncryptCallback
-import com.fadlurahmanfdev.mark_biometric.api.callback.WeakAuthenticationCallback
-import com.fadlurahmanfdev.mark_biometric.domain.exception.MarkAuthenticatorException
-import com.fadlurahmanfdev.mark_biometric.domain.enums.MarkAuthenticatorMethod
-import javax.crypto.Cipher
+import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticator
+import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.api.callback.WeakAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
+import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
 
 /**
- * Sample activity used to simulate each supported Mark Biometric flow.
+ * Sample activity used to simulate each supported Mark Authenticator flow.
  */
 class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
+    private var encodedEncryptedText: String? = null
+    private var encodedIvKey: String? = null
+    private var encodedSignature: String? = null
+    private val encryptionAlias = "sample_mark_authenticator_alias"
+    private val plainText = "PASSW0RD"
     private lateinit var markAuthenticator: MarkAuthenticator
     private lateinit var resultTextView: TextView
+    private val signingAlias = "sample_mark_authenticator_signing_alias"
+    private val signingText = "Hello Mark Authenticator"
 
-    private var encryptedText: String? = null
-    private var encodedIvKey: String? = null
-
-    private val alias = "sample_mark_biometric_alias"
-    private val plainText = "PASSW0RD"
-
+    // Keep this list in the same order as README feature walkthrough.
     private val featureItems = listOf(
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
@@ -89,27 +93,51 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
-            action = FeatureAction.BIOMETRIC_CHANGED,
-            title = "Is Biometric Changed?",
-            description = "Checks if biometric enrollment invalidated existing key.",
+            action = FeatureAction.SECRET_KEY_BIOMETRIC_CHANGED,
+            title = "Is Secret Key Biometric Changed?",
+            description = "Checks if biometric enrollment invalidated encryption key.",
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
-            action = FeatureAction.DELETE_SECRET_KEY,
-            title = "Delete Secret Key",
-            description = "Deletes existing secure key for this sample alias.",
+            action = FeatureAction.KEY_PAIR_BIOMETRIC_CHANGED,
+            title = "Is Key Pair Biometric Changed?",
+            description = "Checks if biometric enrollment invalidated signing key pair.",
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
-            action = FeatureAction.SECURE_ENCRYPT,
-            title = "Secure Encrypt (Strong Biometric)",
+            action = FeatureAction.GENERATE_SECRET_KEY,
+            title = "Generate Secret Key",
+            description = "Creates encryption key and returns error if alias already exists.",
+        ),
+        FeatureModel(
+            featureIcon = R.drawable.baseline_developer_mode_24,
+            action = FeatureAction.GENERATE_KEY_PAIR,
+            title = "Generate Key Pair",
+            description = "Creates signing key pair and returns error if alias already exists.",
+        ),
+        FeatureModel(
+            featureIcon = R.drawable.baseline_developer_mode_24,
+            action = FeatureAction.DELETE_KEY,
+            title = "Delete Keys",
+            description = "Deletes both encryption secret key and signing key pair.",
+        ),
+        FeatureModel(
+            featureIcon = R.drawable.baseline_developer_mode_24,
+            action = FeatureAction.ENCRYPT,
+            title = "Encrypt (Strong Biometric)",
             description = "Authenticates and encrypts sample text.",
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
-            action = FeatureAction.SECURE_DECRYPT,
-            title = "Secure Decrypt (Strong Biometric)",
+            action = FeatureAction.DECRYPT,
+            title = "Decrypt (Strong Biometric)",
             description = "Authenticates and decrypts previously encrypted text.",
+        ),
+        FeatureModel(
+            featureIcon = R.drawable.baseline_developer_mode_24,
+            action = FeatureAction.SIGNING,
+            title = "Signing (Strong Biometric)",
+            description = "Authenticates and signs sample text with EC key pair.",
         ),
     )
 
@@ -229,56 +257,129 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                 )
             }
 
-            FeatureAction.BIOMETRIC_CHANGED -> {
+            FeatureAction.SECRET_KEY_BIOMETRIC_CHANGED -> {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    showResult("Biometric changed: ${markAuthenticator.isBiometricChanged(alias)}")
+                    val changed = markAuthenticator.isSecretKeyBiometricChanged(encryptionAlias)
+                    showResult("Secret key biometric changed: $changed")
                 } else {
-                    showResult("Device not supported to check biometric changed")
+                    showResult("Device not supported to check secret key biometric changed")
                 }
             }
 
-            FeatureAction.DELETE_SECRET_KEY -> {
-                markAuthenticator.deleteSecretKey(alias)
-                encryptedText = null
-                encodedIvKey = null
-                showResult("Secret key deleted. Encryption state reset.")
+            FeatureAction.KEY_PAIR_BIOMETRIC_CHANGED -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    val changed = markAuthenticator.isKeyPairBiometricChanged(signingAlias)
+                    showResult("Key pair biometric changed: $changed")
+                } else {
+                    showResult("Device not supported to check key pair biometric changed")
+                }
             }
 
-            FeatureAction.SECURE_ENCRYPT -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    markAuthenticator.secureAuthenticateBiometricEncrypt(
-                        activity = this,
-                        alias = alias,
-                        title = "Secure Encrypt",
-                        subTitle = "Strong Biometric",
+            FeatureAction.GENERATE_SECRET_KEY -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    showResult("Device not supported to generate secret key")
+                    return
+                }
+
+                if (markAuthenticator.isKeyExist(alias = encryptionAlias)) {
+                    showResult("Generate secret key error: SECRET_KEY_ALREADY_EXIST (Secret key already exists for alias: $encryptionAlias)")
+                    return
+                }
+
+                try {
+                    val isSupportStrongBox = markAuthenticator.isSupportStrongBox()
+
+                    markAuthenticator.generateSecretKey(
+                        alias = encryptionAlias,
                         invalidatedByBiometricEnrollment = true,
+                        isStrongBoxBacked = isSupportStrongBox,
+                        userAuthenticationRequired = true,
+                    )
+                    showResult("Secret key generated for alias: $encryptionAlias")
+                } catch (exception: MarkAuthenticatorException) {
+                    showResult("Generate secret key error: ${exception.code} (${exception.message})")
+                } catch (exception: Throwable) {
+                    showResult("Generate secret key error: ${exception.message ?: "unknown"}")
+                }
+            }
+
+            FeatureAction.GENERATE_KEY_PAIR -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    showResult("Device not supported to generate key pair")
+                    return
+                }
+
+                if (markAuthenticator.isKeyPairExist(alias = signingAlias)) {
+                    showResult("Generate key pair error: KEY_PAIR_ALREADY_EXIST (Key pair already exists for alias: $signingAlias)")
+                    return
+                }
+
+                try {
+                    val isSupportStrongBox = markAuthenticator.isSupportStrongBox()
+
+                    val keyPair = markAuthenticator.generateKeyPair(
+                        alias = signingAlias,
+                        invalidatedByBiometricEnrollment = true,
+                        isStrongBoxBacked = isSupportStrongBox,
+                        userAuthenticationRequired = true,
+                    )
+
+                    showResult(
+                        "Key pair generated.\n" +
+                                "Public key: ${Base64.encodeToString(keyPair.public.encoded, Base64.NO_WRAP)}",
+                    )
+                } catch (exception: MarkAuthenticatorException) {
+                    showResult("Generate key pair error: ${exception.code} (${exception.message})")
+                } catch (exception: Throwable) {
+                    showResult("Generate key pair error: ${exception.message ?: "unknown"}")
+                }
+            }
+
+            FeatureAction.DELETE_KEY -> {
+                markAuthenticator.deleteSecretKey(encryptionAlias)
+                markAuthenticator.deleteKeyPair(signingAlias)
+                encodedEncryptedText = null
+                encodedIvKey = null
+                encodedSignature = null
+                showResult("Keys deleted for aliases: $encryptionAlias, $signingAlias")
+            }
+
+            FeatureAction.ENCRYPT -> {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    markAuthenticator.encrypt(
+                        activity = this,
+                        alias = encryptionAlias,
+                        title = "Encrypt",
+                        subTitle = "Strong Biometric",
                         description = "Authenticate to encrypt sample text.",
                         negativeText = "Cancel",
                         confirmationRequired = false,
-                        callback = object : SecureAuthenticationEncryptCallback {
+                        text = plainText,
+                        callback = object : EncryptAuthenticationCallback {
                             override fun onSuccessAuthenticate(
-                                cipher: Cipher,
+                                cryptoObject: BiometricPrompt.CryptoObject,
+                                encodedEncryptedText: String,
                                 encodedIVKey: String
                             ) {
-                                encryptedText = markAuthenticator.encrypt(cipher, plainText)
+                                this@SelectionFeature.encodedEncryptedText = encodedEncryptedText
                                 encodedIvKey = encodedIVKey
                                 showResult(
                                     "Encryption success.\n" +
-                                            "Encrypted: $encryptedText\n" +
+                                            "Encrypted: $encodedEncryptedText\n" +
                                             "Encoded IV: $encodedIvKey",
                                 )
                             }
 
-                            override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
-                                showResult("Secure encrypt error: ${exception.code} (${exception.message})")
+                            override fun onCanceled() {
+                                showResult("Encrypt canceled by user.")
                             }
 
                             override fun onFailedAuthenticate() {
-                                showResult("Secure encrypt failed. Try again.")
+                                showResult("Encrypt failed. Try again.")
                             }
 
-                            override fun onCanceled() {
-                                showResult("Secure encrypt canceled by user.")
+                            override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
+                                showResult("Encrypt error: ${exception.code} (${exception.message})")
                             }
                         },
                     )
@@ -287,47 +388,92 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                 }
             }
 
-            FeatureAction.SECURE_DECRYPT -> {
-                val localEncryptedText = encryptedText
-                val localIv = encodedIvKey
-                if (localEncryptedText.isNullOrBlank() || localIv.isNullOrBlank()) {
-                    showResult("No encrypted payload found. Run Secure Encrypt first.")
+            FeatureAction.DECRYPT -> {
+                val localEncodedEncryptedText = encodedEncryptedText
+                val localEncodedIvKey = encodedIvKey
+                if (localEncodedEncryptedText.isNullOrBlank() || localEncodedIvKey.isNullOrBlank()) {
+                    showResult("No encrypted payload found. Run Encrypt first.")
                     return
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    markAuthenticator.secureAuthenticateBiometricDecrypt(
+                    markAuthenticator.decrypt(
                         activity = this,
-                        alias = alias,
-                        encodedIVKey = localIv,
-                        title = "Secure Decrypt",
+                        alias = encryptionAlias,
+                        encodedIVKey = localEncodedIvKey,
+                        title = "Decrypt",
+                        encodedEncryptedText = localEncodedEncryptedText,
                         subTitle = "Strong Biometric",
                         description = "Authenticate to decrypt sample text.",
                         negativeText = "Cancel",
                         confirmationRequired = false,
-                        callback = object : SecureAuthenticationDecryptCallback {
-                            override fun onSuccessAuthenticate(cipher: Cipher) {
-                                val decrypted =
-                                    markAuthenticator.decrypt(cipher, localEncryptedText)
-                                showResult("Decryption success. Plain text: $decrypted")
-                            }
-
-                            override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
-                                showResult("Secure decrypt error: ${exception.code} (${exception.message})")
-                            }
-
-                            override fun onFailedAuthenticate() {
-                                showResult("Secure decrypt failed. Try again.")
+                        callback = object : DecryptAuthenticationCallback {
+                            override fun onSuccessAuthenticate(
+                                cryptoObject: BiometricPrompt.CryptoObject,
+                                plainText: String
+                            ) {
+                                showResult("Decryption success. Plain text: $plainText")
                             }
 
                             override fun onCanceled() {
-                                showResult("Secure decrypt canceled by user.")
+                                showResult("Decrypt canceled by user.")
+                            }
+
+                            override fun onFailedAuthenticate() {
+                                showResult("Decrypt failed. Try again.")
+                            }
+
+                            override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
+                                showResult("Decrypt error: ${exception.code} (${exception.message})")
                             }
                         },
                     )
                 } else {
                     showResult("Device not supported to perform decrypt authentication")
                 }
+            }
+
+            FeatureAction.SIGNING -> {
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    showResult("Device not supported to perform signing authentication")
+                    return
+                }
+
+                markAuthenticator.signing(
+                    activity = this,
+                    alias = signingAlias,
+                    text = signingText,
+                    title = "Signing",
+                    subTitle = "Strong Biometric",
+                    description = "Authenticate to sign sample text.",
+                    negativeText = "Cancel",
+                    confirmationRequired = true,
+                    callback = object : SigningAuthenticationCallback {
+                        override fun onSuccessAuthenticate(
+                            cryptoObject: BiometricPrompt.CryptoObject,
+                            encodedSignature: String
+                        ) {
+                            this@SelectionFeature.encodedSignature = encodedSignature
+                            showResult(
+                                "Signing success.\n" +
+                                        "Text: $signingText\n" +
+                                        "Signature: $encodedSignature",
+                            )
+                        }
+
+                        override fun onCanceled() {
+                            showResult("Signing canceled by user.")
+                        }
+
+                        override fun onFailedAuthenticate() {
+                            showResult("Signing failed. Try again.")
+                        }
+
+                        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
+                            showResult("Signing error: ${exception.code} (${exception.message})")
+                        }
+                    },
+                )
             }
         }
     }

@@ -1,246 +1,390 @@
-# Mark Biometric
+# Mark Authenticator
 
-Mark Biometric is an Android Kotlin library for biometric and device-credential authentication.
-It also provides secure AES/GCM encryption/decryption helpers backed by Android KeyStore.
+Android Kotlin library for biometric/device-credential authentication and secure encrypt/decrypt/signing flows backed by Android KeyStore.
 
-## Installation
-
-Add your dependency as usual:
+## Install
 
 ```kotlin
 dependencies {
-    implementation("com.fadlurahmanfdev:mark_biometric:<version>")
+    implementation("com.fadlurahmanfdev:mark_authenticator:<version>")
 }
 ```
 
 ## Initialize
 
 ```kotlin
-val markAuthenticator = MarkAuthenticator(context)
+val authenticator = MarkAuthenticator(context)
 ```
 
-## Public API Models
+## Public API (Minimal Description + Minimal Example)
 
-### `MarkAuthenticatorMethod`
+### `generateSecretKey(...)`
+Creates AES secret key for encryption/decryption.
 
-- `BIOMETRIC`: weak biometric prompt (fingerprint/face when available)
-- `DEVICE_CREDENTIAL`: PIN, pattern, or password prompt
-
-### `MarkAuthenticationStatus`
-
-- `SUCCESS`: method is ready for authentication
-- `NO_HARDWARE`: required hardware not available
-- `UNAVAILABLE`: hardware is present but temporarily unavailable
-- `NONE_ENROLLED`: no credential/biometric has been enrolled
-- `SECURITY_UPDATE_REQUIRED`: security update is required by platform
-- `UNSUPPORTED_OS_VERSION`: Android API level is too low for operation
-- `UNKNOWN`: platform status is not mapped by the library
-
-### `MarkAuthenticatorException`
-
-All errors are exposed as:
+What to fill:
+- `alias`: unique key name, for example `"login_encrypt_key"`.
+- `invalidatedByBiometricEnrollment`: `true` or `false`.
+- `isStrongBoxBacked`: usually `authenticator.isSupportStrongBox()`.
+- `userAuthenticationRequired`: `true` or `false`.
 
 ```kotlin
-data class MarkAuthenticatorException(
-    val code: String,
-    override val message: String? = null,
-    override val cause: Throwable? = null,
+val secretKey = authenticator.generateSecretKey(
+    alias = "sample_encrypt_alias",
+    invalidatedByBiometricEnrollment = true,
+    isStrongBoxBacked = authenticator.isSupportStrongBox(),
+    userAuthenticationRequired = true,
 )
 ```
 
-Use `code` for deterministic handling in app logic.
+### `generateKeyPair(...)`
+Creates EC key pair for signing.
 
-## Feature 1 - Device Capability Checks
-
-Check support and enrollment state before showing a prompt:
-
-```kotlin
-val supportFingerprint = markAuthenticator.isDeviceSupportFingerprint()
-val supportFace = markAuthenticator.isDeviceSupportFaceAuth()
-val supportBiometric = markAuthenticator.isDeviceSupportBiometric()
-val biometricEnrolled = markAuthenticator.isBiometricEnrolled()
-val credentialEnrolled = markAuthenticator.isDeviceCredentialEnrolled()
-```
-
-## Feature 2 - Authenticator Status Checks
-
-Get normalized status for weak biometric, device credential, or secure auth:
+What to fill:
+- `alias`: unique key-pair name, for example `"transaction_signing_key"`.
+- `invalidatedByBiometricEnrollment`: `true` or `false`.
+- `isStrongBoxBacked`: usually `authenticator.isSupportStrongBox()`.
+- `userAuthenticationParametersTimeout`: `null`, `0`, or `> 0` (seconds).
+- `userAuthenticationParametersType`: `null` or Android auth type bitmask (for example `KeyProperties.AUTH_BIOMETRIC_STRONG`).
+- `userAuthenticationRequired`: `true` or `false`.
 
 ```kotlin
-val biometricStatus = markAuthenticator.checkAuthenticatorStatus(MarkAuthenticatorMethod.BIOMETRIC)
-val credentialStatus = markAuthenticator.checkAuthenticatorStatus(MarkAuthenticatorMethod.DEVICE_CREDENTIAL)
-val secureStatus = markAuthenticator.checkSecureAuthentication()
-val canUseBiometricNow = markAuthenticator.canAuthenticate(MarkAuthenticatorMethod.BIOMETRIC)
-```
-
-## Feature 3 - Weak Biometric Prompt
-
-```kotlin
-markAuthenticator.authenticateBiometric(
-    activity = this,
-    title = "Biometric Authentication",
-    subTitle = "Sign In",
-    description = "Authenticate using biometric",
-    negativeText = "Cancel",
-    confirmationRequired = true,
-    callback = object : WeakAuthenticationCallback {
-        override fun onSuccessAuthenticate() {
-            // Authentication success
-        }
-
-        override fun onFailedAuthenticate() {
-            // Input was not recognized, user can retry
-        }
-
-        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
-            // Fatal prompt/authentication error
-        }
-
-        override fun onCanceled() {
-            // User canceled prompt
-        }
-    },
+val keyPair = authenticator.generateKeyPair(
+    alias = "sample_signing_alias",
+    invalidatedByBiometricEnrollment = true,
+    isStrongBoxBacked = authenticator.isSupportStrongBox(),
+    userAuthenticationParametersTimeout = 0,
+    userAuthenticationParametersType = null,
+    userAuthenticationRequired = true,
 )
 ```
 
-## Feature 4 - Device Credential Prompt
+### `isKeyExist(...)`
+Checks whether secret key alias already exists.
+
+What to fill:
+- `alias`: secret-key alias string.
 
 ```kotlin
-markAuthenticator.authenticateDeviceCredential(
+val isSecretKeyExists = authenticator.isKeyExist("sample_encrypt_alias")
+```
+
+### `isKeyPairExist(...)`
+Checks whether key-pair alias already exists.
+
+What to fill:
+- `alias`: key-pair alias string.
+
+```kotlin
+val isKeyPairExists = authenticator.isKeyPairExist("sample_signing_alias")
+```
+
+### `deleteSecretKey(...)`
+Deletes encryption secret key by alias.
+
+What to fill:
+- `alias`: secret-key alias to delete.
+
+```kotlin
+authenticator.deleteSecretKey("sample_encrypt_alias")
+```
+
+### `deleteKeyPair(...)`
+Deletes signing key pair by alias.
+
+What to fill:
+- `alias`: key-pair alias to delete.
+
+```kotlin
+authenticator.deleteKeyPair("sample_signing_alias")
+```
+
+### `isDeviceSupportFingerprint()`
+Checks fingerprint hardware support.
+
+```kotlin
+val isFingerprintSupported = authenticator.isDeviceSupportFingerprint()
+```
+
+### `isDeviceSupportFaceAuth()`
+Checks face-auth hardware support.
+
+```kotlin
+val isFaceSupported = authenticator.isDeviceSupportFaceAuth()
+```
+
+### `isDeviceSupportBiometric()`
+Checks whether at least one biometric type is supported.
+
+```kotlin
+val isBiometricSupported = authenticator.isDeviceSupportBiometric()
+```
+
+### `isBiometricEnrolled()`
+Checks whether any biometric credential is enrolled.
+
+```kotlin
+val isBiometricEnrolled = authenticator.isBiometricEnrolled()
+```
+
+### `isDeviceCredentialEnrolled()`
+Checks whether PIN/pattern/password is enrolled.
+
+```kotlin
+val isDeviceCredentialEnrolled = authenticator.isDeviceCredentialEnrolled()
+```
+
+### `checkAuthenticatorStatus(...)`
+Gets normalized status for biometric or device credential.
+
+Possible return values:
+- `SUCCESS`
+- `NO_HARDWARE`
+- `UNAVAILABLE`
+- `NONE_ENROLLED`
+- `SECURITY_UPDATE_REQUIRED`
+- `UNSUPPORTED_OS_VERSION`
+- `UNKNOWN`
+
+What to fill:
+- `method`: one of:
+  - `MarkAuthenticatorMethod.BIOMETRIC`
+  - `MarkAuthenticatorMethod.DEVICE_CREDENTIAL`
+
+```kotlin
+val biometricStatus = authenticator.checkAuthenticatorStatus(MarkAuthenticatorMethod.BIOMETRIC)
+```
+
+### `checkSecureAuthentication()`
+Gets normalized status for strong biometric auth.
+
+```kotlin
+val secureStatus = authenticator.checkSecureAuthentication()
+```
+
+### `canAuthenticate(...)`
+Shortcut check for `status == SUCCESS`.
+
+What to fill:
+- `method`: one of:
+  - `MarkAuthenticatorMethod.BIOMETRIC`
+  - `MarkAuthenticatorMethod.DEVICE_CREDENTIAL`
+
+```kotlin
+val canUseDeviceCredential =
+    authenticator.canAuthenticate(MarkAuthenticatorMethod.DEVICE_CREDENTIAL)
+```
+
+### `authenticateDeviceCredential(...)`
+Shows device credential prompt (PIN/pattern/password).
+
+What to fill:
+- `activity`: current foreground `FragmentActivity`.
+- `title`: prompt title.
+- `subTitle`: `null` or subtitle text.
+- `description`: explain why auth is needed.
+- `negativeText`: usually `"Cancel"`.
+- `confirmationRequired`: `true` or `false`.
+- `callback`: implement `onSuccessAuthenticate`, `onFailedAuthenticate`, `onErrorAuthenticate`, optional `onCanceled`.
+
+```kotlin
+authenticator.authenticateDeviceCredential(
     activity = this,
-    title = "Device Credential Authentication",
-    subTitle = "Unlock",
-    description = "Authenticate using PIN/pattern/password",
+    title = "Device Credential",
+    subTitle = null,
+    description = "Authenticate to continue",
     negativeText = "Cancel",
     confirmationRequired = true,
     callback = object : WeakAuthenticationCallback {
         override fun onSuccessAuthenticate() {}
         override fun onFailedAuthenticate() {}
         override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
-        override fun onCanceled() {}
     },
 )
 ```
 
-## Feature 5 - Secure Key Management
+### `authenticateBiometric(...)`
+Shows weak biometric prompt.
 
-Generate, read, and delete Android KeyStore keys:
+What to fill:
+- `activity`: current foreground `FragmentActivity`.
+- `title`: prompt title.
+- `subTitle`: `null` or subtitle text.
+- `description`: explain why auth is needed.
+- `negativeText`: usually `"Cancel"`.
+- `confirmationRequired`: `true` or `false`.
+- `callback`: implement `onSuccessAuthenticate`, `onFailedAuthenticate`, `onErrorAuthenticate`, optional `onCanceled`.
 
 ```kotlin
-val alias = "sample_alias"
-
-val createdKey = markAuthenticator.generateSecretKey(
-    alias = alias,
-    invalidatedByBiometricEnrollment = true,
+authenticator.authenticateBiometric(
+    activity = this,
+    title = "Sign In",
+    subTitle = null,
+    description = "Authenticate to continue",
+    negativeText = "Cancel",
+    confirmationRequired = true,
+    callback = object : WeakAuthenticationCallback {
+        override fun onSuccessAuthenticate() {}
+        override fun onFailedAuthenticate() {}
+        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
+    },
 )
-
-val existingKey = markAuthenticator.getSecretKey(alias)
-
-markAuthenticator.deleteSecretKey(alias)
 ```
 
-## Feature 6 - Secure Encrypt Authentication Flow
+### `isSecretKeyBiometricChanged(...)`
+Checks whether secret key is invalidated by biometric enrollment changes.
 
-Authenticate with strong biometric and get authenticated cipher + IV:
+What to fill:
+- `alias`: secret-key alias previously generated for encryption.
 
 ```kotlin
-var encryptedText: String? = null
-var encodedIv: String? = null
+val isSecretKeyChanged = authenticator.isSecretKeyBiometricChanged("sample_encrypt_alias")
+```
 
-markAuthenticator.secureAuthenticateBiometricEncrypt(
+### `isKeyPairBiometricChanged(...)`
+Checks whether signing key pair is invalidated by biometric enrollment changes.
+
+What to fill:
+- `alias`: key-pair alias previously generated for signing.
+
+```kotlin
+val isKeyPairChanged = authenticator.isKeyPairBiometricChanged("sample_signing_alias")
+```
+
+### `encrypt(...)`
+Authenticates with strong biometric and returns Base64 ciphertext + IV.
+
+What to fill:
+- `activity`: current foreground `FragmentActivity`.
+- `alias`: existing encryption secret-key alias.
+- `title`: prompt title.
+- `subTitle`: `null` or subtitle text.
+- `description`: explain why encryption auth is needed.
+- `negativeText`: usually `"Cancel"`.
+- `confirmationRequired`: `true` or `false`.
+- `text`: plain UTF-8 text to encrypt.
+- `callback`: handle `encodedEncryptedText` and `encodedIVKey` for decrypt flow.
+
+```kotlin
+authenticator.encrypt(
     activity = this,
-    alias = "sample_alias",
-    title = "Secure Encrypt",
+    alias = "sample_encrypt_alias",
+    title = "Encrypt",
     subTitle = "Strong Biometric",
-    invalidatedByBiometricEnrollment = true,
-    description = "Authenticate and encrypt data",
+    description = "Authenticate to encrypt data",
     negativeText = "Cancel",
     confirmationRequired = false,
-    callback = object : SecureAuthenticationEncryptCallback {
-        override fun onSuccessAuthenticate(cipher: Cipher, encodedIVKey: String) {
-            encryptedText = markAuthenticator.encrypt(cipher, "PASSW0RD")
-            encodedIv = encodedIVKey
-        }
-
+    text = "PASSW0RD",
+    callback = object : EncryptAuthenticationCallback {
+        override fun onSuccessAuthenticate(
+            cryptoObject: BiometricPrompt.CryptoObject,
+            encodedEncryptedText: String,
+            encodedIVKey: String,
+        ) {}
         override fun onFailedAuthenticate() {}
-
         override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
-
-        override fun onCanceled() {}
     },
 )
 ```
 
-## Feature 7 - Secure Decrypt Authentication Flow
+### `decrypt(...)`
+Authenticates with strong biometric and decrypts Base64 ciphertext.
 
-Use previously stored encrypted text + IV:
+What to fill:
+- `activity`: current foreground `FragmentActivity`.
+- `alias`: same secret-key alias used during encrypt.
+- `encodedEncryptedText`: Base64 encrypted text from encrypt callback.
+- `encodedIVKey`: Base64 IV from encrypt callback.
+- `title`: prompt title.
+- `subTitle`: `null` or subtitle text.
+- `description`: explain why decrypt auth is needed.
+- `negativeText`: usually `"Cancel"`.
+- `confirmationRequired`: `true` or `false`.
+- `callback`: handle `plainText` result.
 
 ```kotlin
-markAuthenticator.secureAuthenticateBiometricDecrypt(
+authenticator.decrypt(
     activity = this,
-    alias = "sample_alias",
-    encodedIVKey = encodedIv ?: return,
-    title = "Secure Decrypt",
+    alias = "sample_encrypt_alias",
+    encodedEncryptedText = "<base64-ciphertext>",
+    encodedIVKey = "<base64-iv>",
+    title = "Decrypt",
     subTitle = "Strong Biometric",
-    description = "Authenticate and decrypt data",
+    description = "Authenticate to decrypt data",
     negativeText = "Cancel",
     confirmationRequired = false,
-    callback = object : SecureAuthenticationDecryptCallback {
-        override fun onSuccessAuthenticate(cipher: Cipher) {
-            val plainText = markAuthenticator.decrypt(cipher, encryptedText ?: return)
-        }
-
+    callback = object : DecryptAuthenticationCallback {
+        override fun onSuccessAuthenticate(
+            cryptoObject: BiometricPrompt.CryptoObject,
+            plainText: String,
+        ) {}
         override fun onFailedAuthenticate() {}
-
         override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
-
-        override fun onCanceled() {}
     },
 )
 ```
 
-## Feature 8 - Direct Encrypt/Decrypt Helpers
-
-For custom flow, you may call crypto helpers directly:
-
-```kotlin
-val cipher = markAuthenticator.cipher()
-val secretKey = markAuthenticator.getSecretKey("sample_alias") ?: return
-
-cipher.init(Cipher.ENCRYPT_MODE, secretKey)
-val encrypted = markAuthenticator.encrypt(cipher, "Hello")
-```
+### `isSupportStrongBox()`
+Checks whether device supports StrongBox hardware.
 
 ```kotlin
-val decryptCipher = markAuthenticator.cipher()
-// init decryptCipher with your own IV + key first
-val plain = markAuthenticator.decrypt(decryptCipher, encrypted)
+val isStrongBoxSupported = authenticator.isSupportStrongBox()
 ```
 
-## Feature 9 - Detect Biometric Enrollment Change
+### `signing(...)`
+Authenticates with strong biometric and returns Base64 signature.
 
-Check whether key was invalidated after biometric enrollment changes:
+What to fill:
+- `activity`: current foreground `FragmentActivity`.
+- `alias`: existing signing key-pair alias.
+- `text`: UTF-8 payload string to sign.
+- `title`: prompt title.
+- `subTitle`: `null` or subtitle text.
+- `description`: explain why signing auth is needed.
+- `negativeText`: usually `"Cancel"`.
+- `confirmationRequired`: `true` or `false`.
+- `callback`: handle `encodedSignature` result.
 
 ```kotlin
-val biometricChanged = markAuthenticator.isBiometricChanged(alias = "sample_alias")
+authenticator.signing(
+    activity = this,
+    alias = "sample_signing_alias",
+    text = "payload-to-sign",
+    title = "Signing",
+    subTitle = "Strong Biometric",
+    description = "Authenticate to sign payload",
+    negativeText = "Cancel",
+    confirmationRequired = true,
+    callback = object : SigningAuthenticationCallback {
+        override fun onSuccessAuthenticate(
+            cryptoObject: BiometricPrompt.CryptoObject,
+            encodedSignature: String,
+        ) {}
+        override fun onFailedAuthenticate() {}
+        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
+    },
+)
 ```
 
-## Exception Codes in Library
+## One App Action, Two Delete APIs
 
-All codes below are returned in `MarkAuthenticatorException.code`.
+Use one app-level "Delete Keys" action to call both library deletes:
 
-- `CIPHER_MISSING`: prompt succeeded but `Cipher` was missing from crypto result
-- `UNABLE_FETCH_GET_SECRET_KEY`: failed to read secret key from Android KeyStore
-- `SECRET_KEY_MISSING`: decrypt flow requested alias that does not exist
-- `UNABLE_SECURE_AUTHENTICATE`: generic secure authentication preparation failure
-- `KEY_PERMANENTLY_INVALIDATED`: key became invalid after biometric enrollment change
-- `UNABLE_TO_DELETE_SECRET_KEY`: failed to delete key from Android KeyStore
-- `UNABLE_TO_DETECT_BIOMETRIC_CHANGE`: unexpected error while checking biometric-change state
-- `BAD_PADDING`: decrypt failed because ciphertext/IV/key does not match
-- `SECRET_KEY_ALREADY_EXIST`: attempted to create key with alias that already exists
+```kotlin
+authenticator.deleteSecretKey("sample_encrypt_alias")
+authenticator.deleteKeyPair("sample_signing_alias")
+```
 
-Platform prompt errors may also appear using Android Biometric error code values (as string).
+## Callback Outcome Possibilities
 
-## Example App
+For prompt-based methods (`authenticateBiometric`, `authenticateDeviceCredential`, `encrypt`, `decrypt`, `signing`), callbacks can produce:
+- success
+- failed attempt (`onFailedAuthenticate`)
+- canceled by user/system (`onCanceled`)
+- error (`onErrorAuthenticate`)
 
-The `app` module contains sample usage for all public features in this library.
+## Error Handling
+
+All failures are returned as `MarkAuthenticatorException(code, message, cause)`.
+Use `code` for deterministic logic, for example:
+- `SECRET_KEY_MISSING`
+- `KEY_PAIR_ALREADY_EXIST`
