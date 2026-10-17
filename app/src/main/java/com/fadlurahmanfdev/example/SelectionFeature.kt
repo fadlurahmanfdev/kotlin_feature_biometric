@@ -33,7 +33,8 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
     private lateinit var markAuthenticator: MarkAuthenticator
     private lateinit var resultTextView: TextView
     private val signingAlias = "sample_mark_authenticator_signing_alias"
-    private val signingText = "Hello Mark Authenticator"
+    private val attestationChallenge = "attestation_challenge"
+    private val signingText = "example_fake_challenge"
 
     // Keep this list in the same order as README feature walkthrough.
     private val featureItems = listOf(
@@ -120,6 +121,12 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             action = FeatureAction.DELETE_KEY,
             title = "Delete Keys",
             description = "Deletes both encryption secret key and signing key pair.",
+        ),
+        FeatureModel(
+            featureIcon = R.drawable.baseline_developer_mode_24,
+            action = FeatureAction.LOAD_KEY_PAIR_CERTIFICATE_CHAIN,
+            title = "Load Key Pair Certificate Chains",
+            description = "Load a certificate chains inside a keypair",
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
@@ -291,6 +298,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
 
                     markAuthenticator.generateSecretKey(
                         alias = encryptionAlias,
+                        attestationChallenge = attestationChallenge.toByteArray(),
                         invalidatedByBiometricEnrollment = true,
                         isStrongBoxBacked = isSupportStrongBox,
                         userAuthenticationRequired = true,
@@ -319,6 +327,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
 
                     val keyPair = markAuthenticator.generateKeyPair(
                         alias = signingAlias,
+                        attestationChallenge = attestationChallenge.toByteArray(),
                         invalidatedByBiometricEnrollment = true,
                         isStrongBoxBacked = isSupportStrongBox,
                         userAuthenticationRequired = true,
@@ -328,6 +337,8 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                         "Key pair generated.\n" +
                                 "Public key: ${Base64.encodeToString(keyPair.public.encoded, Base64.NO_WRAP)}",
                     )
+                    println("Key Pair Generated")
+                    println("Public Key: ${Base64.encodeToString(keyPair.public.encoded, Base64.NO_WRAP)}")
                 } catch (exception: MarkAuthenticatorException) {
                     showResult("Generate key pair error: ${exception.code} (${exception.message})")
                 } catch (exception: Throwable) {
@@ -342,6 +353,14 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                 encodedIvKey = null
                 encodedSignature = null
                 showResult("Keys deleted for aliases: $encryptionAlias, $signingAlias")
+            }
+
+            FeatureAction.LOAD_KEY_PAIR_CERTIFICATE_CHAIN -> {
+                val certificateChains = markAuthenticator.getCertificateChain(signingAlias)
+                certificateChains.forEachIndexed { index, certificate ->
+                    println("Certificate $index, ${Base64.encodeToString(certificate.encoded, Base64.NO_WRAP)}")
+                    println("Certificate $index, ${certificate.type}")
+                }
             }
 
             FeatureAction.ENCRYPT -> {
@@ -459,6 +478,8 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                                         "Text: $signingText\n" +
                                         "Signature: $encodedSignature",
                             )
+                            println("Text: $signingText")
+                            println("Signature: $encodedSignature")
                         }
 
                         override fun onCanceled() {

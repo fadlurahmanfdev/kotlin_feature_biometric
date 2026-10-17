@@ -14,6 +14,7 @@ import com.fadlurahmanfdev.mark_authenticator.internal.composition.MarkAuthentic
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.AndroidDeviceCapabilityDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.DeviceCapabilityDataSource
 import java.security.KeyPair
+import java.security.cert.Certificate
 import javax.crypto.SecretKey
 
 /**
@@ -38,11 +39,13 @@ class MarkAuthenticator(context: Context) : MarkAuthenticatorApi {
      */
     override fun generateSecretKey(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationRequired: Boolean,
     ): SecretKey = delegate.generateSecretKey(
         alias = alias,
+        attestationChallenge = attestationChallenge,
         invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
         isStrongBoxBacked = isStrongBoxBacked,
         userAuthenticationRequired = userAuthenticationRequired
@@ -62,19 +65,26 @@ class MarkAuthenticator(context: Context) : MarkAuthenticatorApi {
      */
     override fun generateKeyPair(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationParametersTimeout: Int?,
         userAuthenticationParametersType: Int?,
         userAuthenticationRequired: Boolean,
     ): KeyPair = delegate.generateKeyPair(
-        alias,
+        alias = alias,
+        attestationChallenge = attestationChallenge,
         invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
         isStrongBoxBacked = isStrongBoxBacked,
         userAuthenticationParametersTimeout = userAuthenticationParametersTimeout,
         userAuthenticationParametersType = userAuthenticationParametersType,
         userAuthenticationRequired = userAuthenticationRequired
     )
+
+    override fun getCertificate(alias: String): Certificate = delegate.getCertificate(alias)
+    override fun getCertificateChain(alias: String): Array<Certificate> = delegate.getCertificateChain(alias)
+
+    override fun getCertificateAlias(certificate: Certificate): String = delegate.getCertificateAlias(certificate)
 
     /**
      * Returns `true` if secret key already exists for [alias].

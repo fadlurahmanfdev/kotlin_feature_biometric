@@ -31,6 +31,7 @@ import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.Signatu
 import java.nio.charset.StandardCharsets
 import java.security.InvalidKeyException
 import java.security.KeyPair
+import java.security.cert.Certificate
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -56,6 +57,7 @@ internal class MarkAuthenticatorInternal(
 
     override fun generateSecretKey(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationRequired: Boolean
@@ -71,6 +73,7 @@ internal class MarkAuthenticatorInternal(
         return try {
             secretKeyDataSource.generateSecretKey(
                 alias = alias,
+                attestationChallenge = attestationChallenge,
                 invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
                 isStrongBoxBacked = isStrongBoxBacked,
                 userAuthenticationRequired = userAuthenticationRequired
@@ -86,6 +89,7 @@ internal class MarkAuthenticatorInternal(
 
     override fun generateKeyPair(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationParametersTimeout: Int?,
@@ -101,6 +105,7 @@ internal class MarkAuthenticatorInternal(
 
         return keyPairDataSource.generate(
             alias = alias,
+            attestationChallenge = attestationChallenge,
             invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
             isStrongBoxBacked = isStrongBoxBacked,
             userAuthenticationParametersTimeout = 0,
@@ -108,6 +113,15 @@ internal class MarkAuthenticatorInternal(
             userAuthenticationRequired = userAuthenticationRequired,
         )
     }
+
+    override fun getCertificate(alias: String): Certificate =
+        keyPairDataSource.getCertificate(alias)
+
+    override fun getCertificateChain(alias: String): Array<Certificate> =
+        keyPairDataSource.getCertificateChain(alias)
+
+    override fun getCertificateAlias(certificate: Certificate): String =
+        keyPairDataSource.getCertificateAlias(certificate)
 
     override fun deleteSecretKey(alias: String) {
         if (!secretKeyDataSource.isKeyExist(alias)) return
@@ -373,10 +387,11 @@ internal class MarkAuthenticatorInternal(
         text: String,
     ) {
         try {
-            val secretKey = secretKeyDataSource.loadKey(alias = alias) ?: throw MarkAuthenticatorException(
-                code = ErrorConstant.SECRET_KEY_MISSING,
-                message = "${ErrorMessageConstant.SECRET_KEY_MISSING} alias=$alias",
-            )
+            val secretKey =
+                secretKeyDataSource.loadKey(alias = alias) ?: throw MarkAuthenticatorException(
+                    code = ErrorConstant.SECRET_KEY_MISSING,
+                    message = "${ErrorMessageConstant.SECRET_KEY_MISSING} alias=$alias",
+                )
             val cipher = cipherDataSource.createCipher()
             cipher.init(Cipher.ENCRYPT_MODE, secretKey)
             promptAuthenticate(
@@ -397,7 +412,13 @@ internal class MarkAuthenticatorInternal(
                         )
 
                         val encryptedText =
-                            base64DataSource.encode(resultCipher.doFinal(text.toByteArray(StandardCharsets.UTF_8)))
+                            base64DataSource.encode(
+                                resultCipher.doFinal(
+                                    text.toByteArray(
+                                        StandardCharsets.UTF_8
+                                    )
+                                )
+                            )
                         val encodedIv = base64DataSource.encode(resultCipher.iv)
                         callback.onSuccessAuthenticate(cryptoObject, encryptedText, encodedIv)
                     }

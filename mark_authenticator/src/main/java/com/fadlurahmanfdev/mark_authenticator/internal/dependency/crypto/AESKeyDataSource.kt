@@ -5,6 +5,7 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import androidx.annotation.RequiresApi
 import java.security.KeyStore
+import java.security.cert.Certificate
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 
@@ -19,9 +20,28 @@ internal class AESKeyDataSource : SecretKeyDataSource {
         return loadKey(alias) != null
     }
 
+    override fun getCertificate(alias: String): Certificate {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore")
+        keyStore.load(null)
+        return keyStore.getCertificate(alias)
+    }
+
+    override fun getCertificateChain(alias: String): Array<Certificate> {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore")
+        keyStore.load(null)
+        return keyStore.getCertificateChain(alias)
+    }
+
+    override fun getCertificateAlias(certificate: Certificate): String {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore")
+        keyStore.load(null)
+        return keyStore.getCertificateAlias(certificate)
+    }
+
     @RequiresApi(Build.VERSION_CODES.M)
     override fun generateSecretKey(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationRequired: Boolean,
@@ -40,6 +60,9 @@ internal class AESKeyDataSource : SecretKeyDataSource {
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 setInvalidatedByBiometricEnrollment(invalidatedByBiometricEnrollment)
+            }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                setAttestationChallenge(attestationChallenge)
             }
         }.build()
         keyGenerator.init(spec)

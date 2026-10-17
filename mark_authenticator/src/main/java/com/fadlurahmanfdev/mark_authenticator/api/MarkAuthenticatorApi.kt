@@ -8,6 +8,7 @@ import com.fadlurahmanfdev.mark_authenticator.api.callback.WeakAuthenticationCal
 import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationStatus
 import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
 import java.security.KeyPair
+import java.security.cert.Certificate
 import javax.crypto.SecretKey
 
 /**
@@ -33,6 +34,7 @@ interface MarkAuthenticatorApi {
      */
     fun generateSecretKey(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationRequired: Boolean,
@@ -55,12 +57,18 @@ interface MarkAuthenticatorApi {
      */
     fun generateKeyPair(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationParametersTimeout: Int? = null,
         userAuthenticationParametersType: Int? = null,
         userAuthenticationRequired: Boolean,
     ): KeyPair
+
+    fun getCertificate(alias: String): Certificate
+    fun getCertificateChain(alias: String): Array<Certificate>
+
+    fun getCertificateAlias(certificate: Certificate): String
 
     /**
      * Deletes a secret key from Android KeyStore.
