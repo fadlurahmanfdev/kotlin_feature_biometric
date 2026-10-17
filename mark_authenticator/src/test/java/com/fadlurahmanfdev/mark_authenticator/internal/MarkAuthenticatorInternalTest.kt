@@ -230,6 +230,7 @@ private class FakeSecretKeyDataSource : SecretKeyDataSource {
 
     override fun generateSecretKey(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationRequired: Boolean

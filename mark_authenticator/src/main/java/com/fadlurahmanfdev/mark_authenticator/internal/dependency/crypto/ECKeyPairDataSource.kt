@@ -8,6 +8,7 @@ import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.PrivateKey
+import java.security.cert.Certificate
 import java.security.spec.ECGenParameterSpec
 
 internal class ECKeyPairDataSource : SecretKeyPairDataSource {
@@ -15,10 +16,25 @@ internal class ECKeyPairDataSource : SecretKeyPairDataSource {
         val keyStore = KeyStore.getInstance("AndroidKeyStore")
         keyStore.load(null)
 
-        return keyStore.getKey(
-            alias,
-            null
-        ) as PrivateKey?
+        return keyStore.getKey(alias, null) as PrivateKey?
+    }
+
+    override fun getCertificate(alias: String): Certificate {
+        val keystore = KeyStore.getInstance("AndroidKeyStore")
+        keystore.load(null)
+        return keystore.getCertificate(alias)
+    }
+
+    override fun getCertificateChain(alias: String): Array<Certificate> {
+        val keystore = KeyStore.getInstance("AndroidKeyStore")
+        keystore.load(null)
+        return keystore.getCertificateChain(alias)
+    }
+
+    override fun getCertificateAlias(certificate: Certificate): String {
+        val keystore = KeyStore.getInstance("AndroidKeyStore")
+        keystore.load(null)
+        return keystore.getCertificateAlias(certificate)
     }
 
     override fun isKeyExist(alias: String): Boolean {
@@ -36,6 +52,7 @@ internal class ECKeyPairDataSource : SecretKeyPairDataSource {
     @RequiresApi(Build.VERSION_CODES.M)
     override fun generate(
         alias: String,
+        attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         isStrongBoxBacked: Boolean,
         userAuthenticationParametersTimeout: Int?,
@@ -48,6 +65,11 @@ internal class ECKeyPairDataSource : SecretKeyPairDataSource {
         val parameterSpec = KeyGenParameterSpec
             .Builder(alias, KeyProperties.PURPOSE_SIGN).apply {
                 setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                    if (attestationChallenge != null) {
+                        setAttestationChallenge(attestationChallenge)
+                    }
+                }
                 setDigests(KeyProperties.DIGEST_SHA256)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                     setInvalidatedByBiometricEnrollment(invalidatedByBiometricEnrollment)
