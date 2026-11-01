@@ -22,4 +22,5 @@ enum class FeatureAction {
     ENCRYPT,
     DECRYPT,
     SIGNING,
+    VERIFY,
 }

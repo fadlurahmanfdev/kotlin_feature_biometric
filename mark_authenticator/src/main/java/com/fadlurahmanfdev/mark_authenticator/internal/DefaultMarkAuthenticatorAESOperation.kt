@@ -1,6 +1,5 @@
 package com.fadlurahmanfdev.mark_authenticator.internal
 
-import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.util.Base64
@@ -8,7 +7,6 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyManager
 import com.fadlurahmanfdev.crypto_vault.api.aes.CryptoVaultAESAndroidKeyStore
 import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
@@ -16,16 +14,15 @@ import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthentication
 import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorConstant
 import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorMessageConstant
 import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorAESOperation
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorOperation
 import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.CipherDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.DefaultCipherDataSource
-import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.SignatureDataSource
 import java.nio.charset.StandardCharsets
 import java.security.InvalidKeyException
-import java.security.cert.Certificate
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+import javax.crypto.spec.IvParameterSpec
 
 internal class DefaultMarkAuthenticatorAESOperation internal constructor(
     private val cryptoVaultAES: CryptoVaultAESAndroidKeyStore,
@@ -72,6 +69,13 @@ internal class DefaultMarkAuthenticatorAESOperation internal constructor(
 
     override fun isBiometricChanged(keyStoreAlias: String): Boolean {
         return try {
+            val isKeyExist = isKeyExist(keyStoreAlias)
+            if (!isKeyExist) {
+                throw MarkAuthenticatorException(
+                    code = "KEY NOT EXIST",
+                    message = "KEY NOT EXIST",
+                )
+            }
             val secretKey = cryptoVaultKeyManager.getKey(keyStoreAlias)
             val encryptCipher = cipherDataSource.createCipher()
             encryptCipher.init(Cipher.ENCRYPT_MODE, secretKey)
@@ -180,8 +184,8 @@ internal class DefaultMarkAuthenticatorAESOperation internal constructor(
     override fun decrypt(
         activity: FragmentActivity,
         keyStoreAlias: String,
-        encodedEncryptedText: String,
-        encodedIVKey: String,
+        encryptedBytes: ByteArray,
+        ivKeyBytes: ByteArray,
         title: String,
         subTitle: String?,
         description: String,
@@ -200,7 +204,7 @@ internal class DefaultMarkAuthenticatorAESOperation internal constructor(
 
             val secretKey = cryptoVaultKeyManager.getKey(keyStoreAlias)
             val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, secretKey)
+            cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(128, ivKeyBytes))
 
             promptAuthenticate(
                 activity = activity,
@@ -225,8 +229,7 @@ internal class DefaultMarkAuthenticatorAESOperation internal constructor(
                             message = ErrorMessageConstant.CIPHER_MISSING,
                         )
 
-                        val plainText =
-                            String(resultCipher.doFinal(Base64.decode(encodedEncryptedText, Base64.NO_WRAP)), StandardCharsets.UTF_8)
+                        val plainText = String(resultCipher.doFinal(encryptedBytes), StandardCharsets.UTF_8)
 
                         callback.onSuccessAuthenticate(cryptoObject, plainText)
                     }

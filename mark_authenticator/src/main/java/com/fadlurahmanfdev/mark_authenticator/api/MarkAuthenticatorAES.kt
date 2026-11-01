@@ -1,22 +1,11 @@
 package com.fadlurahmanfdev.mark_authenticator.api
 
-import android.content.Context
-import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
-import androidx.annotation.RequiresApi
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.WeakAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorAESOperation
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorOperation
 import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorAESOperation
-import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorOperation
-import com.fadlurahmanfdev.mark_authenticator.internal.composition.MarkAuthenticatorCompositionRoot
-import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.AndroidDeviceCapabilityDataSource
-import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.DeviceCapabilityDataSource
-import java.security.cert.Certificate
 import javax.crypto.SecretKey
 
 /**
@@ -118,8 +107,8 @@ class MarkAuthenticatorAES internal constructor(
     fun decrypt(
         activity: FragmentActivity,
         keyStoreAlias: String,
-        encodedEncryptedText: String,
-        encodedIVKey: String,
+        encryptedBytes: ByteArray,
+        ivKeyBytes: ByteArray,
         title: String,
         subTitle: String?,
         description: String,
@@ -129,8 +118,8 @@ class MarkAuthenticatorAES internal constructor(
     ) = operation.decrypt(
         activity = activity,
         keyStoreAlias = keyStoreAlias,
-        encodedEncryptedText = encodedEncryptedText,
-        encodedIVKey = encodedIVKey,
+        encryptedBytes = encryptedBytes,
+        ivKeyBytes = ivKeyBytes,
         title = title,
         subTitle = subTitle,
         description = description,

@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.api.callback.VerifySigningAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorECOperation
 import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorECOperation
 import java.security.KeyPair
@@ -31,8 +32,8 @@ class MarkAuthenticatorEC internal constructor(
         attestationChallenge: ByteArray?,
         invalidatedByBiometricEnrollment: Boolean,
         strongBoxBacked: Boolean = false,
-        userAuthenticationParametersTimeout: Int?,
-        userAuthenticationParametersType: Int?,
+        userAuthenticationParametersTimeout: Int? = null,
+        userAuthenticationParametersType: Int? = null,
         userAuthenticationRequired: Boolean,
         keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit = {},
     ): KeyPair = operation.generateKey(
@@ -71,7 +72,31 @@ class MarkAuthenticatorEC internal constructor(
         subTitle = subTitle,
         description = description,
         negativeText = negativeText,
-        confirmationRequired = true,
+        confirmationRequired = confirmationRequired,
         callback = callback
+    )
+
+    fun verify(
+        activity: FragmentActivity,
+        keyStoreAlias: String,
+        text: String,
+        signatureBytes: ByteArray,
+        title: String,
+        subTitle: String? = null,
+        description: String,
+        negativeText: String,
+        confirmationRequired: Boolean,
+        callback: VerifySigningAuthenticationCallback,
+    ) = operation.verify(
+        activity = activity,
+        keyStoreAlias = keyStoreAlias,
+        text = text,
+        signatureBytes = signatureBytes,
+        title = title,
+        subTitle = subTitle,
+        description = description,
+        negativeText = negativeText,
+        confirmationRequired = confirmationRequired,
+        callback = callback,
     )
 }

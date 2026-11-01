@@ -137,29 +137,4 @@ class MarkAuthenticator internal constructor(
      * You can use this result for your own hardware capability telemetry.
      */
     fun isSupportStrongBox(): Boolean = deviceCapabilityDataSource.isSupportStrongBox()
-
-    /**
-     * Performs strong-biometric prompt and signs [text] with a key pair from [alias].
-     */
-    fun signing(
-        activity: FragmentActivity,
-        alias: String,
-        text: String,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
-        callback: SigningAuthenticationCallback,
-    ) = delegate.signing(
-        activity = activity,
-        alias = alias,
-        text = text,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        confirmationRequired = confirmationRequired,
-        callback = callback,
-    )
 }

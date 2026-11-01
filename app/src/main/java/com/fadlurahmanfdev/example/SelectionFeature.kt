@@ -16,9 +16,11 @@ import com.fadlurahmanfdev.example.presentation.ListExampleAdapter
 import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticator
 import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES
 import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker
+import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC
 import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.api.callback.VerifySigningAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.WeakAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
@@ -27,13 +29,17 @@ import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMeth
  * Sample activity used to simulate each supported Mark Authenticator flow.
  */
 class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
-    private var encrypted: ByteArray? = null
-    private var ivKey: ByteArray? = null
+    private var encryptedBytes: ByteArray? = null
+    private var encodedEncrypted: String? = null
+    private var ivKeyBytes: ByteArray? = null
+    private var encodedIVKey: String? = null
+    private var signatureBytes: ByteArray? = null
     private var encodedSignature: String? = null
     private val encryptionAlias = "sample_mark_authenticator_alias"
     private val plainText = "PASSW0RD"
     private lateinit var markAuthenticator: MarkAuthenticator
     private lateinit var markAuthenticatorAES: MarkAuthenticatorAES
+    private lateinit var markAuthenticatorEC: MarkAuthenticatorEC
     private lateinit var markAuthenticatorChecker: MarkAuthenticatorChecker
     private lateinit var resultTextView: TextView
     private val signingAlias = "sample_mark_authenticator_signing_alias"
@@ -150,6 +156,12 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             title = "Signing (Strong Biometric)",
             description = "Authenticates and signs sample text with EC key pair.",
         ),
+        FeatureModel(
+            featureIcon = R.drawable.baseline_developer_mode_24,
+            action = FeatureAction.VERIFY,
+            title = "Verify (Strong Biometric)",
+            description = "Authenticates and verify sample text with EC key pair.",
+        ),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -165,6 +177,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
 
         markAuthenticator = MarkAuthenticator.create(this)
         markAuthenticatorAES = MarkAuthenticatorAES.create()
+        markAuthenticatorEC = MarkAuthenticatorEC.create(this)
         markAuthenticatorChecker = MarkAuthenticatorChecker.create(this)
         resultTextView = findViewById(R.id.tvResult)
 
@@ -314,28 +327,26 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                     return
                 }
 
-//                if (markAuthenticator.isKeyPairExist(alias = signingAlias)) {
-//                    showResult("Generate key pair error: KEY_PAIR_ALREADY_EXIST (Key pair already exists for alias: $signingAlias)")
-//                    return
-//                }
+                if (markAuthenticatorEC.isKeyExist(keyStoreAlias = signingAlias)) {
+                    showResult("Generate key pair error: KEY_PAIR_ALREADY_EXIST (Key pair already exists for alias: $signingAlias)")
+                    return
+                }
 
                 try {
                     val isSupportStrongBox = markAuthenticator.isSupportStrongBox()
 
-//                    val keyPair = markAuthenticator.generateKeyPair(
-//                        alias = signingAlias,
-//                        attestationChallenge = attestationChallenge.toByteArray(),
-//                        invalidatedByBiometricEnrollment = true,
-//                        isStrongBoxBacked = isSupportStrongBox,
-//                        userAuthenticationRequired = true,
-//                    )
-//
-//                    showResult(
-//                        "Key pair generated.\n" +
-//                                "Public key: ${Base64.encodeToString(keyPair.public.encoded, Base64.NO_WRAP)}",
-//                    )
-//                    println("Key Pair Generated")
-//                    println("Public Key: ${Base64.encodeToString(keyPair.public.encoded, Base64.NO_WRAP)}")
+                    val keyPair = markAuthenticatorEC.generateKey(
+                        keyStoreAlias = signingAlias,
+                        attestationChallenge = attestationChallenge.toByteArray(),
+                        invalidatedByBiometricEnrollment = true,
+                        strongBoxBacked = isSupportStrongBox,
+                        userAuthenticationRequired = true,
+                    )
+
+                    showResult(
+                        "Key pair generated.\n" +
+                                "Public key: ${Base64.encodeToString(keyPair.public.encoded, Base64.NO_WRAP)}",
+                    )
                 } catch (exception: MarkAuthenticatorException) {
                     showResult("Generate key pair error: ${exception.code} (${exception.message})")
                 } catch (exception: Throwable) {
@@ -346,8 +357,10 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             FeatureAction.DELETE_KEY -> {
                 markAuthenticatorAES.deleteKey(encryptionAlias)
                 markAuthenticator.deleteKeyPair(signingAlias)
-                encrypted = null
-                ivKey = null
+                encryptedBytes = null
+                encodedEncrypted = null
+                ivKeyBytes = null
+                encodedIVKey = null
                 encodedSignature = null
                 showResult("Keys deleted for aliases: $encryptionAlias, $signingAlias")
             }
@@ -374,17 +387,21 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                         callback = object : EncryptAuthenticationCallback {
                             override fun onSuccessAuthenticate(
                                 cryptoObject: BiometricPrompt.CryptoObject,
-                                encrypted: ByteArray,
-                                ivKey: ByteArray
+                                encryptedBytes: ByteArray,
+                                ivKeyBytes: ByteArray
                             ) {
-                                this@SelectionFeature.encrypted = encrypted
-                                val encodedEncryptedText = Base64.encodeToString(encrypted, Base64.NO_WRAP)
-                                this@SelectionFeature.ivKey = ivKey
-                                val encodedIvKey = Base64.encodeToString(ivKey, Base64.NO_WRAP)
+                                this@SelectionFeature.encryptedBytes = encryptedBytes
+                                this@SelectionFeature.encodedEncrypted = Base64.encodeToString(encryptedBytes ,
+                                    Base64.NO_WRAP)
+                                val encodedEncryptedText = Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)
+                                this@SelectionFeature.ivKeyBytes = ivKeyBytes
+                                this@SelectionFeature.encodedIVKey = Base64.encodeToString(ivKeyBytes,
+                                    Base64.NO_WRAP)
+                                val encodedIvKey = Base64.encodeToString(ivKeyBytes, Base64.NO_WRAP)
                                 showResult(
                                     "Encryption success.\n" +
                                             "Encrypted: $encodedEncryptedText\n" +
-                                            "Encoded IV: $encodedIvKey",
+                                            "Encoded IV: $encodedIvKey\n",
                                 )
                             }
 
@@ -408,9 +425,9 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             }
 
             FeatureAction.DECRYPT -> {
-                val localEncryptedData = encrypted
-                val localIVKey = ivKey
-                if (localEncryptedData == null || localIVKey == null) {
+                val localEncryptedBytes = encryptedBytes
+                val localIVKeyBytes = ivKeyBytes
+                if (localEncryptedBytes == null || localIVKeyBytes == null) {
                     showResult("No encrypted payload found. Run Encrypt first.")
                     return
                 }
@@ -419,8 +436,8 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                     activity = this,
                     keyStoreAlias = encryptionAlias,
                     title = "Decrypt",
-                    encodedIVKey = "encodedIvKey",
-                    encodedEncryptedText = "localEncryptedData",
+                    ivKeyBytes = localIVKeyBytes,
+                    encryptedBytes = localEncryptedBytes,
                     subTitle = "Strong Biometric",
                     description = "Authenticate to decrypt sample text.",
                     negativeText = "Cancel",
@@ -449,14 +466,9 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             }
 
             FeatureAction.SIGNING -> {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                    showResult("Device not supported to perform signing authentication")
-                    return
-                }
-
-                markAuthenticator.signing(
+                markAuthenticatorEC.signing(
                     activity = this,
-                    alias = signingAlias,
+                    keyStoreAlias = signingAlias,
                     text = signingText,
                     title = "Signing",
                     subTitle = "Strong Biometric",
@@ -466,16 +478,60 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                     callback = object : SigningAuthenticationCallback {
                         override fun onSuccessAuthenticate(
                             cryptoObject: BiometricPrompt.CryptoObject,
-                            encodedSignature: String
+                            signatureBytes: ByteArray
                         ) {
-                            this@SelectionFeature.encodedSignature = encodedSignature
+                            this@SelectionFeature.signatureBytes = signatureBytes
+                            this@SelectionFeature.encodedSignature = Base64.encodeToString(signatureBytes,
+                                Base64.NO_WRAP)
                             showResult(
                                 "Signing success.\n" +
                                         "Text: $signingText\n" +
                                         "Signature: $encodedSignature",
                             )
-                            println("Text: $signingText")
-                            println("Signature: $encodedSignature")
+                        }
+
+                        override fun onCanceled() {
+                            showResult("Signing canceled by user.")
+                        }
+
+                        override fun onFailedAuthenticate() {
+                            showResult("Signing failed. Try again.")
+                        }
+
+                        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
+                            showResult("Signing error: ${exception.code} (${exception.message})")
+                        }
+                    },
+                )
+            }
+
+            FeatureAction.VERIFY -> {
+                val localSignatureBytes = signatureBytes
+
+                if (localSignatureBytes == null) {
+                    showResult("No signature payload found. Run Encrypt first.")
+                    return
+                }
+
+                markAuthenticatorEC.verify(
+                    activity = this,
+                    keyStoreAlias = signingAlias,
+                    text = signingText,
+                    signatureBytes = localSignatureBytes,
+                    title = "Verify",
+                    subTitle = "Strong Biometric",
+                    description = "Authenticate to sign sample text.",
+                    negativeText = "Cancel",
+                    confirmationRequired = true,
+                    callback = object : VerifySigningAuthenticationCallback {
+                        override fun onSuccessAuthenticate(
+                            cryptoObject: BiometricPrompt.CryptoObject,
+                            isVerify: Boolean
+                        ) {
+                            showResult(
+                                "Verify Signing success.\n" +
+                                        "is Verify: $isVerify",
+                            )
                         }
 
                         override fun onCanceled() {

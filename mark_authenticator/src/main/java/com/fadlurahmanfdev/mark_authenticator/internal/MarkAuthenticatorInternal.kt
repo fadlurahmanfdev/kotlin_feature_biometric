@@ -1,7 +1,5 @@
 package com.fadlurahmanfdev.mark_authenticator.internal
 
-import android.content.pm.PackageManager
-import android.hardware.biometrics.BiometricManager
 import android.os.Build
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
@@ -10,8 +8,6 @@ import androidx.annotation.RequiresApi
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorApi
-import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.WeakAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorConstant
@@ -22,19 +18,13 @@ import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.SecretK
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.encoding.Base64DataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.PromptDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.PromptRequest
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationType
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationStatus
 import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.SecretKeyPairDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.SignatureDataSource
-import java.nio.charset.StandardCharsets
 import java.security.InvalidKeyException
 import java.security.KeyPair
 import java.security.cert.Certificate
-import javax.crypto.Cipher
 import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 import androidx.biometric.BiometricManager as AndroidXBiometricManager
 
 internal class MarkAuthenticatorInternal(
@@ -221,86 +211,6 @@ internal class MarkAuthenticatorInternal(
                 code = ErrorConstant.UNABLE_TO_DETECT_BIOMETRIC_CHANGE,
                 message = e.message,
                 cause = e,
-            )
-        }
-    }
-
-    @RequiresApi(Build.VERSION_CODES.M)
-    override fun signing(
-        activity: FragmentActivity,
-        alias: String,
-        text: String,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
-        callback: SigningAuthenticationCallback,
-    ) {
-        try {
-            val privateKey =
-                keyPairDataSource.loadKey(alias = alias) ?: throw MarkAuthenticatorException(
-                    code = ErrorConstant.KEY_PAIR_MISSING,
-                    message = "${ErrorMessageConstant.KEY_PAIR_MISSING} alias=$alias",
-                )
-
-            val signatureInstance = signatureDataSource.generateSignature()
-            signatureInstance.initSign(privateKey)
-            promptAuthenticate(
-                activity = activity,
-                authenticator = AndroidXBiometricManager.Authenticators.BIOMETRIC_STRONG,
-                cryptoObject = BiometricPrompt.CryptoObject(signatureInstance),
-                description = description,
-                negativeText = negativeText,
-                subTitle = subTitle,
-                title = title,
-                callback = object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        super.onAuthenticationSucceeded(result)
-
-                        val cryptoObject = result.cryptoObject ?: throw MarkAuthenticatorException(
-                            code = ErrorConstant.CRYPTO_OBJECT_MISSING,
-                            message = ErrorMessageConstant.CRYPTO_OBJECT_MISSING,
-                        )
-                        val cryptoObjectSignature =
-                            cryptoObject.signature ?: throw MarkAuthenticatorException(
-                                code = ErrorConstant.CRYPTO_OBJECT_SIGNATURE_MISSING,
-                                message = ErrorMessageConstant.CRYPTO_OBJECT_SIGNATURE_MISSING,
-                            )
-
-                        cryptoObjectSignature.update(text.toByteArray())
-                        val plainSignature = cryptoObjectSignature.sign()
-
-                        callback.onSuccessAuthenticate(
-                            cryptoObject,
-                            Base64.encodeToString(plainSignature, Base64.NO_WRAP)
-                        )
-                    }
-
-                    override fun onAuthenticationFailed() {
-                        callback.onFailedAuthenticate()
-                    }
-
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        dispatchAuthenticationError(errorCode, errString, callback = callback)
-                    }
-                }
-            )
-        } catch (e: KeyPermanentlyInvalidatedException) {
-            callback.onErrorAuthenticate(
-                MarkAuthenticatorException(
-                    code = ErrorConstant.KEY_PERMANENTLY_INVALIDATED,
-                    message = e.message,
-                    cause = e,
-                ),
-            )
-        } catch (e: Throwable) {
-            callback.onErrorAuthenticate(
-                MarkAuthenticatorException(
-                    code = ErrorConstant.UNABLE_SECURE_AUTHENTICATE,
-                    message = e.message,
-                    cause = e,
-                ),
             )
         }
     }
