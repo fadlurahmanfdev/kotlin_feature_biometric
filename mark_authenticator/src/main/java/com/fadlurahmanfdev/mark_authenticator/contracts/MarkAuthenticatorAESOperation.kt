@@ -1,5 +1,6 @@
 package com.fadlurahmanfdev.mark_authenticator.contracts
 
+import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.callback.DecryptAuthenticationCallback
@@ -68,7 +69,4 @@ interface MarkAuthenticatorAESOperation {
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.getCertificateAlias]. */
     fun getCertificateAlias(certificate: Certificate): String
-
-    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.isSupportStrongBox]. */
-    fun isSupportStrongBox(): Boolean
 }

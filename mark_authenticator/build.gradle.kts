@@ -50,9 +50,9 @@ dependencies {
 
 mavenPublishing {
     publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
-    signAllPublications()
+//    signAllPublications()
 
-    coordinates("com.fadlurahmanfdev", "mark_authenticator", "0.0.1")
+    coordinates("com.fadlurahmanfdev", "mark_authenticator", "0.0.1-local")
 
     pom {
         name.set("Mark Authenticator")

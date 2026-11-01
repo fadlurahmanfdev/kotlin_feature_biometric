@@ -1,5 +1,6 @@
 package com.fadlurahmanfdev.mark_authenticator.api
 
+import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.callback.DecryptAuthenticationCallback
@@ -237,16 +238,4 @@ class MarkAuthenticatorAES internal constructor(
      */
     fun getCertificateAlias(certificate: Certificate): String =
         operation.getCertificateAlias(certificate)
-
-
-
-    /**
-     * Returns whether StrongBox-backed key storage is supported.
-     *
-     * Possible values: `true` / `false`.
-     *
-     * Related: [generateKey] (`strongBoxBacked` parameter)
-     */
-    fun isSupportStrongBox(): Boolean = operation.isSupportStrongBox()
-
 }
