@@ -1,15 +1,7 @@
-package com.fadlurahmanfdev.mark_authenticator.domain.contracts
+package com.fadlurahmanfdev.mark_authenticator.contracts
 
-import android.security.keystore.KeyGenParameterSpec
-import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationStatus
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod.BIOMETRIC
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod.DEVICE_CREDENTIAL
-import java.security.cert.Certificate
-import javax.crypto.SecretKey
+import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticationStatus
+import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticatorMethod
 
 /**
  * Public contract exposed by Mark Authenticator.

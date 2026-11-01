@@ -2,31 +2,32 @@ package com.fadlurahmanfdev.mark_authenticator.internal
 
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
-import android.util.Base64
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyManager
 import com.fadlurahmanfdev.crypto_vault.api.aes.CryptoVaultAESAndroidKeyStore
-import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorConstant
-import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorMessageConstant
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorAESOperation
-import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
+import com.fadlurahmanfdev.mark_authenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.internal.constant.ErrorConstant
+import com.fadlurahmanfdev.mark_authenticator.internal.constant.ErrorMessageConstant
+import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorAESOperation
+import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.CipherDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.DefaultCipherDataSource
 import java.nio.charset.StandardCharsets
 import java.security.InvalidKeyException
+import java.security.cert.Certificate
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
-import javax.crypto.spec.IvParameterSpec
 
 internal class DefaultMarkAuthenticatorAESOperation internal constructor(
     private val cryptoVaultAES: CryptoVaultAESAndroidKeyStore,
     private val cryptoVaultKeyManager: CryptoVaultKeyManager,
+    private val cryptoVaultCertificateManager: CryptoVaultCertificateManager,
     private val cipherDataSource: CipherDataSource,
 ) : MarkAuthenticatorAESOperation {
     companion object {
@@ -34,6 +35,7 @@ internal class DefaultMarkAuthenticatorAESOperation internal constructor(
             return DefaultMarkAuthenticatorAESOperation(
                 cryptoVaultAES = CryptoVaultAESAndroidKeyStore.create(),
                 cryptoVaultKeyManager = CryptoVaultKeyManager.create(),
+                cryptoVaultCertificateManager = CryptoVaultCertificateManager.create(),
                 cipherDataSource = DefaultCipherDataSource()
             )
         }
@@ -180,6 +182,12 @@ internal class DefaultMarkAuthenticatorAESOperation internal constructor(
     override fun isSupportStrongBox(): Boolean {
         TODO("Not yet implemented")
     }
+
+    override fun getCertificate(keyStoreAlias: String): Certificate = cryptoVaultCertificateManager.getCertificate(keyStoreAlias)
+
+    override fun getCertificateChain(keyStoreAlias: String): Array<Certificate> = cryptoVaultCertificateManager.getCertificateChain(keyStoreAlias)
+
+    override fun getCertificateAlias(certificate: Certificate): String = cryptoVaultCertificateManager.getCertificateAlias(certificate)
 
     override fun decrypt(
         activity: FragmentActivity,

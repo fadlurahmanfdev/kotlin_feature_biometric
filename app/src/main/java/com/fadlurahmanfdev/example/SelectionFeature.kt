@@ -17,13 +17,13 @@ import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticator
 import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES
 import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker
 import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC
-import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.VerifySigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.WeakAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
+import com.fadlurahmanfdev.mark_authenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.VerifySigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.WeakAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
+import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticatorMethod
 
 /**
  * Sample activity used to simulate each supported Mark Authenticator flow.
@@ -289,12 +289,8 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             }
 
             FeatureAction.KEY_PAIR_BIOMETRIC_CHANGED -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    val changed = markAuthenticator.isKeyPairBiometricChanged(signingAlias)
-                    showResult("Key pair biometric changed: $changed")
-                } else {
-                    showResult("Device not supported to check key pair biometric changed")
-                }
+                val changed = markAuthenticatorEC.isBiometricChanged(signingAlias)
+                showResult("Key pair biometric changed: $changed")
             }
 
             FeatureAction.GENERATE_SECRET_KEY -> {
@@ -356,7 +352,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
 
             FeatureAction.DELETE_KEY -> {
                 markAuthenticatorAES.deleteKey(encryptionAlias)
-                markAuthenticator.deleteKeyPair(signingAlias)
+                markAuthenticatorEC.deleteKey(signingAlias)
                 encryptedBytes = null
                 encodedEncrypted = null
                 ivKeyBytes = null
@@ -366,7 +362,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             }
 
             FeatureAction.LOAD_KEY_PAIR_CERTIFICATE_CHAIN -> {
-                val certificateChains = markAuthenticator.getCertificateChain(signingAlias)
+                val certificateChains = markAuthenticatorEC.getCertificateChain(signingAlias)
                 certificateChains.forEachIndexed { index, certificate ->
                     println("Certificate $index, ${Base64.encodeToString(certificate.encoded, Base64.NO_WRAP)}")
                     println("Certificate $index, ${certificate.type}")

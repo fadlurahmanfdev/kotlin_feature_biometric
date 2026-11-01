@@ -1,9 +1,9 @@
-package com.fadlurahmanfdev.mark_authenticator.core.constant
+package com.fadlurahmanfdev.mark_authenticator.internal.constant
 
 /**
- * Error codes returned by [com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException].
+ * Error codes returned by [com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException].
  */
-object ErrorConstant {
+internal object ErrorConstant {
     /** Authentication succeeded but platform callback did not return crypto object. */
     const val CRYPTO_OBJECT_MISSING = "CRYPTO_OBJECT_MISSING"
 

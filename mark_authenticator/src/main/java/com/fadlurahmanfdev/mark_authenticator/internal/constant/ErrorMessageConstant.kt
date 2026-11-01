@@ -1,9 +1,9 @@
-package com.fadlurahmanfdev.mark_authenticator.core.constant
+package com.fadlurahmanfdev.mark_authenticator.internal.constant
 
 /**
  * Human-readable fallback messages for [ErrorConstant] codes.
  */
-object ErrorMessageConstant {
+internal object ErrorMessageConstant {
     const val CIPHER_MISSING = "Authentication succeeded, but cipher was missing from CryptoObject."
     const val CRYPTO_OBJECT_MISSING = "Authentication succeeded, but CryptoObject was missing."
     const val CRYPTO_OBJECT_SIGNATURE_MISSING =
