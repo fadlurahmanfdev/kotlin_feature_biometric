@@ -524,10 +524,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                     negativeText = "Cancel",
                     confirmationRequired = true,
                     callback = object : VerifySigningAuthenticationCallback {
-                        override fun onSuccessAuthenticate(
-                            cryptoObject: BiometricPrompt.CryptoObject,
-                            isVerify: Boolean
-                        ) {
+                        override fun onSuccessAuthenticate(isVerify: Boolean) {
                             showResult(
                                 "Verify Signing success.\n" +
                                         "is Verify: $isVerify",

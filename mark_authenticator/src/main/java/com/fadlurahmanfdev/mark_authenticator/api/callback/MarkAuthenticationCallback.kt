@@ -80,13 +80,16 @@ interface SigningAuthenticationCallback : MarkAuthenticationCallback {
 }
 
 /**
- * Callback for secure biometric auth in signing mode.
+ * Callback for signature verification.
+ *
+ * Verification uses the public key and does not require an AndroidKeyStore-backed
+ * [BiometricPrompt.CryptoObject] (unlike signing with the private key).
  */
 interface VerifySigningAuthenticationCallback : MarkAuthenticationCallback {
     /**
-     * Called when authentication succeeds and signing has completed.
+     * Called when biometric gate (if any) succeeds and signature verification has completed.
      *
-     * @param cryptoObject [BiometricPrompt.CryptoObject] returned by biometric result.
+     * @param isVerify `true` when [signatureBytes] is valid for the given text and public key.
      */
-    fun onSuccessAuthenticate(cryptoObject: BiometricPrompt.CryptoObject, isVerify: Boolean)
+    fun onSuccessAuthenticate(isVerify: Boolean)
 }
