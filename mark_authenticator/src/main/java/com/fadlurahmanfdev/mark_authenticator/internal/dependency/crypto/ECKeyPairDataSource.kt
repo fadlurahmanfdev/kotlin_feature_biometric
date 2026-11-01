@@ -3,7 +3,6 @@ package com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
-import androidx.annotation.RequiresApi
 import java.security.KeyPair
 import java.security.KeyPairGenerator
 import java.security.KeyStore
@@ -49,7 +48,6 @@ internal class ECKeyPairDataSource : SecretKeyPairDataSource {
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.M)
     override fun generate(
         alias: String,
         attestationChallenge: ByteArray?,
@@ -65,15 +63,11 @@ internal class ECKeyPairDataSource : SecretKeyPairDataSource {
         val parameterSpec = KeyGenParameterSpec
             .Builder(alias, KeyProperties.PURPOSE_SIGN).apply {
                 setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    if (attestationChallenge != null) {
-                        setAttestationChallenge(attestationChallenge)
-                    }
+                if (attestationChallenge != null) {
+                    setAttestationChallenge(attestationChallenge)
                 }
                 setDigests(KeyProperties.DIGEST_SHA256)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    setInvalidatedByBiometricEnrollment(invalidatedByBiometricEnrollment)
-                }
+                setInvalidatedByBiometricEnrollment(invalidatedByBiometricEnrollment)
                 setUserAuthenticationRequired(userAuthenticationRequired)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                     setIsStrongBoxBacked(isStrongBoxBacked)

@@ -1,6 +1,5 @@
 package com.fadlurahmanfdev.example
 
-import android.os.Build
 import android.os.Bundle
 import android.util.Base64
 import android.widget.TextView
@@ -318,11 +317,6 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             }
 
             FeatureAction.GENERATE_KEY_PAIR -> {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                    showResult("Device not supported to generate key pair")
-                    return
-                }
-
                 if (markAuthenticatorEC.isKeyExist(keyStoreAlias = signingAlias)) {
                     showResult("Generate key pair error: KEY_PAIR_ALREADY_EXIST (Key pair already exists for alias: $signingAlias)")
                     return

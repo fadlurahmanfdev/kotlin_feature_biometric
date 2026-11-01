@@ -15,11 +15,7 @@ internal class AndroidDeviceCapabilityDataSource(
         context.getSystemService(Context.KEYGUARD_SERVICE) as? KeyguardManager
 
     private val fingerprintManager: FingerprintManager? =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            context.getSystemService(Context.FINGERPRINT_SERVICE) as? FingerprintManager
-        } else {
-            null
-        }
+        context.getSystemService(Context.FINGERPRINT_SERVICE) as? FingerprintManager
 
     private val biometricManager: BiometricManager? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

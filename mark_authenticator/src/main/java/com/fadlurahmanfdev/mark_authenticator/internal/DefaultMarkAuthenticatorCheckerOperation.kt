@@ -23,14 +23,10 @@ internal class DefaultMarkAuthenticatorCheckerOperation (
     }
 
     override fun isDeviceSupportFingerprint(): Boolean {
-        return when {
-            capabilityDataSource.sdkInt >= Build.VERSION_CODES.Q ->
-                capabilityDataSource.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
-
-            capabilityDataSource.sdkInt >= Build.VERSION_CODES.M ->
-                capabilityDataSource.isFingerprintHardwareDetected()
-
-            else -> false
+        return if (capabilityDataSource.sdkInt >= Build.VERSION_CODES.Q) {
+            capabilityDataSource.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
+        } else {
+            capabilityDataSource.isFingerprintHardwareDetected()
         }
     }
 
@@ -52,11 +48,7 @@ internal class DefaultMarkAuthenticatorCheckerOperation (
     }
 
     override fun isDeviceCredentialEnrolled(): Boolean {
-        return if (capabilityDataSource.sdkInt >= Build.VERSION_CODES.M) {
-            capabilityDataSource.isDeviceSecure()
-        } else {
-            false
-        }
+        return capabilityDataSource.isDeviceSecure()
     }
 
     private fun checkAuthenticatorStatusByType(type: MarkAuthenticationType): MarkAuthenticationStatus {
@@ -87,32 +79,29 @@ internal class DefaultMarkAuthenticatorCheckerOperation (
             }
         }
 
-        if (capabilityDataSource.sdkInt >= Build.VERSION_CODES.M) {
-            return when (type) {
-                MarkAuthenticationType.BIOMETRIC_WEAK ->
-                    when {
-                        !isDeviceSupportBiometric() -> MarkAuthenticationStatus.NO_HARDWARE
-                        capabilityDataSource.hasEnrolledFingerprints() -> MarkAuthenticationStatus.SUCCESS
-                        else -> MarkAuthenticationStatus.NONE_ENROLLED
-                    }
+        // minSdk is 24 (N); pre-M UNSUPPORTED_OS_VERSION path is unreachable.
+        return when (type) {
+            MarkAuthenticationType.BIOMETRIC_WEAK ->
+                when {
+                    !isDeviceSupportBiometric() -> MarkAuthenticationStatus.NO_HARDWARE
+                    capabilityDataSource.hasEnrolledFingerprints() -> MarkAuthenticationStatus.SUCCESS
+                    else -> MarkAuthenticationStatus.NONE_ENROLLED
+                }
 
-                MarkAuthenticationType.BIOMETRIC_STRONG ->
-                    when {
-                        !isDeviceSupportBiometric() -> MarkAuthenticationStatus.NO_HARDWARE
-                        capabilityDataSource.hasEnrolledFingerprints() -> MarkAuthenticationStatus.SUCCESS
-                        else -> MarkAuthenticationStatus.NONE_ENROLLED
-                    }
+            MarkAuthenticationType.BIOMETRIC_STRONG ->
+                when {
+                    !isDeviceSupportBiometric() -> MarkAuthenticationStatus.NO_HARDWARE
+                    capabilityDataSource.hasEnrolledFingerprints() -> MarkAuthenticationStatus.SUCCESS
+                    else -> MarkAuthenticationStatus.NONE_ENROLLED
+                }
 
-                MarkAuthenticationType.DEVICE_CREDENTIAL ->
-                    if (capabilityDataSource.isDeviceSecure()) {
-                        MarkAuthenticationStatus.SUCCESS
-                    } else {
-                        MarkAuthenticationStatus.NONE_ENROLLED
-                    }
-            }
+            MarkAuthenticationType.DEVICE_CREDENTIAL ->
+                if (capabilityDataSource.isDeviceSecure()) {
+                    MarkAuthenticationStatus.SUCCESS
+                } else {
+                    MarkAuthenticationStatus.NONE_ENROLLED
+                }
         }
-
-        return MarkAuthenticationStatus.UNSUPPORTED_OS_VERSION
     }
 
     override fun checkAuthenticatorStatus(method: MarkAuthenticatorMethod): MarkAuthenticationStatus {
