@@ -43,13 +43,13 @@ interface EncryptAuthenticationCallback : MarkAuthenticationCallback {
      * Called when authentication succeeds and encryption has completed.
      *
      * @param cryptoObject [BiometricPrompt.CryptoObject] returned by biometric result.
-     * @param encodedEncryptedText Base64 encoded encrypted payload.
+     * @param encodedEncryptedText Base64 encoded encryptedBytes payload.
      * @param encodedIVKey Base64 encoded IV required for decrypt flow.
      */
     fun onSuccessAuthenticate(
         cryptoObject: BiometricPrompt.CryptoObject,
-        encrypted: ByteArray,
-        ivKey: ByteArray
+        encryptedBytes: ByteArray,
+        ivKeyBytes: ByteArray
     )
 }
 
@@ -74,7 +74,19 @@ interface SigningAuthenticationCallback : MarkAuthenticationCallback {
      * Called when authentication succeeds and signing has completed.
      *
      * @param cryptoObject [BiometricPrompt.CryptoObject] returned by biometric result.
-     * @param encodedSignature Base64 encoded signature generated from input text.
+     * @param signatureBytes Base64 encoded signature generated from input text.
      */
-    fun onSuccessAuthenticate(cryptoObject: BiometricPrompt.CryptoObject, encodedSignature: String)
+    fun onSuccessAuthenticate(cryptoObject: BiometricPrompt.CryptoObject, signatureBytes: ByteArray)
+}
+
+/**
+ * Callback for secure biometric auth in signing mode.
+ */
+interface VerifySigningAuthenticationCallback : MarkAuthenticationCallback {
+    /**
+     * Called when authentication succeeds and signing has completed.
+     *
+     * @param cryptoObject [BiometricPrompt.CryptoObject] returned by biometric result.
+     */
+    fun onSuccessAuthenticate(cryptoObject: BiometricPrompt.CryptoObject, isVerify: Boolean)
 }

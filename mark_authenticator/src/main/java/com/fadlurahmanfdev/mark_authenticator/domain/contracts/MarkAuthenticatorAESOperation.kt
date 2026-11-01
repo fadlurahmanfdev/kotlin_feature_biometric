@@ -75,8 +75,8 @@ interface MarkAuthenticatorAESOperation {
     fun decrypt(
         activity: FragmentActivity,
         keyStoreAlias: String,
-        encodedEncryptedText: String,
-        encodedIVKey: String,
+        encryptedBytes: ByteArray,
+        ivKeyBytes: ByteArray,
         title: String,
         subTitle: String?,
         description: String,

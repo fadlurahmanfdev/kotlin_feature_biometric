@@ -4,15 +4,13 @@ import android.content.Context
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
-import android.security.keystore.KeyProperties
-import android.util.Base64
-import androidx.annotation.RequiresApi
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyManager
 import com.fadlurahmanfdev.crypto_vault.api.ec.CryptoVaultECAndroidKeyStore
 import com.fadlurahmanfdev.mark_authenticator.api.callback.MarkAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.api.callback.VerifySigningAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorConstant
 import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorMessageConstant
 import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorECOperation
@@ -22,7 +20,6 @@ import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.Signatu
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.PromptDataSource
 import java.security.KeyPair
-import javax.crypto.SecretKey
 import androidx.biometric.BiometricManager as AndroidXBiometricManager
 
 internal class DefaultMarkAuthenticatorECOperation(
@@ -130,6 +127,7 @@ internal class DefaultMarkAuthenticatorECOperation(
                 cryptoObject = BiometricPrompt.CryptoObject(signatureInstance),
                 description = description,
                 negativeText = negativeText,
+                confirmationRequired = confirmationRequired,
                 subTitle = subTitle,
                 title = title,
                 callback = object : BiometricPrompt.AuthenticationCallback() {
@@ -147,11 +145,88 @@ internal class DefaultMarkAuthenticatorECOperation(
                             )
 
                         cryptoObjectSignature.update(text.toByteArray())
-                        val plainSignature = cryptoObjectSignature.sign()
+                        val signatureBytes = cryptoObjectSignature.sign()
 
                         callback.onSuccessAuthenticate(
                             cryptoObject,
-                            Base64.encodeToString(plainSignature, Base64.NO_WRAP)
+                            signatureBytes,
+                        )
+                    }
+
+                    override fun onAuthenticationFailed() {
+                        callback.onFailedAuthenticate()
+                    }
+
+                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                        dispatchAuthenticationError(errorCode, errString, callback = callback)
+                    }
+                }
+            )
+        } catch (e: KeyPermanentlyInvalidatedException) {
+            callback.onErrorAuthenticate(
+                MarkAuthenticatorException(
+                    code = ErrorConstant.KEY_PERMANENTLY_INVALIDATED,
+                    message = e.message,
+                    cause = e,
+                ),
+            )
+        } catch (e: Throwable) {
+            callback.onErrorAuthenticate(
+                MarkAuthenticatorException(
+                    code = ErrorConstant.UNABLE_SECURE_AUTHENTICATE,
+                    message = e.message,
+                    cause = e,
+                ),
+            )
+        }
+    }
+
+    override fun verify(
+        activity: FragmentActivity,
+        keyStoreAlias: String,
+        text: String,
+        signatureBytes: ByteArray,
+        title: String,
+        subTitle: String?,
+        description: String,
+        negativeText: String,
+        confirmationRequired: Boolean,
+        callback: VerifySigningAuthenticationCallback,
+    ) {
+        try {
+            val keyPair = cryptoVaultKeyManager.getKeyPair(keyStoreAlias)
+            val signatureInstance = signatureDataSource.generateSignature()
+            signatureInstance.initVerify(keyPair.public)
+            signatureInstance.update(text.toByteArray())
+            promptAuthenticate(
+                activity = activity,
+                authenticator = AndroidXBiometricManager.Authenticators.BIOMETRIC_STRONG,
+                cryptoObject = BiometricPrompt.CryptoObject(signatureInstance),
+                description = description,
+                negativeText = negativeText,
+                confirmationRequired = confirmationRequired,
+                subTitle = subTitle,
+                title = title,
+                callback = object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        super.onAuthenticationSucceeded(result)
+
+                        val cryptoObject = result.cryptoObject ?: throw MarkAuthenticatorException(
+                            code = ErrorConstant.CRYPTO_OBJECT_MISSING,
+                            message = ErrorMessageConstant.CRYPTO_OBJECT_MISSING,
+                        )
+                        val cryptoObjectSignature =
+                            cryptoObject.signature ?: throw MarkAuthenticatorException(
+                                code = ErrorConstant.CRYPTO_OBJECT_SIGNATURE_MISSING,
+                                message = ErrorMessageConstant.CRYPTO_OBJECT_SIGNATURE_MISSING,
+                            )
+
+                        cryptoObjectSignature.update(text.toByteArray())
+                        val isVerify = cryptoObjectSignature.verify(signatureBytes)
+
+                        callback.onSuccessAuthenticate(
+                            cryptoObject,
+                            isVerify,
                         )
                     }
 

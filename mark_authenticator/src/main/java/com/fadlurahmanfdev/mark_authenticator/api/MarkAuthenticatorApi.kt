@@ -140,30 +140,4 @@ interface MarkAuthenticatorApi {
      * Returns `true` when a key pair already exists for [alias].
      */
     fun isKeyPairExist(alias: String): Boolean
-
-    /**
-     * Performs strong-biometric authentication and signs [text] using an EC private key.
-     *
-     * @param activity [FragmentActivity] used to host [androidx.biometric.BiometricPrompt].
-     * @param alias key-pair alias in Android KeyStore.
-     * Developers should generate the pair first via `MarkAuthenticator.generateKeyPair`.
-     * @param text plain text to be signed. Any UTF-8 text is supported.
-     * @param title primary prompt title.
-     * @param subTitle optional secondary prompt text.
-     * @param description prompt explanation shown to user.
-     * @param negativeText negative button label.
-     * @param confirmationRequired platform extra confirmation behavior.
-     * @param callback callback that receives the Base64-encoded signature.
-     */
-    fun signing(
-        activity: FragmentActivity,
-        alias: String,
-        text: String,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
-        callback: SigningAuthenticationCallback,
-    )
 }

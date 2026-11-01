@@ -3,6 +3,7 @@ package com.fadlurahmanfdev.mark_authenticator.domain.contracts
 import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.api.callback.VerifySigningAuthenticationCallback
 import java.security.KeyPair
 
 /**
@@ -73,5 +74,18 @@ interface MarkAuthenticatorECOperation {
         negativeText: String,
         confirmationRequired: Boolean,
         callback: SigningAuthenticationCallback,
+    )
+
+    fun verify(
+        activity: FragmentActivity,
+        keyStoreAlias: String,
+        text: String,
+        signatureBytes: ByteArray,
+        title: String,
+        subTitle: String?,
+        description: String,
+        negativeText: String,
+        confirmationRequired: Boolean,
+        callback: VerifySigningAuthenticationCallback,
     )
 }
