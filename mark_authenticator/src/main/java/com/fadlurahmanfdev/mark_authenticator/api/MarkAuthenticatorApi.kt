@@ -71,16 +71,6 @@ interface MarkAuthenticatorApi {
     fun getCertificateAlias(certificate: Certificate): String
 
     /**
-     * Deletes a secret key from Android KeyStore.
-     *
-     * This is a no-op when the key does not exist.
-     *
-     * @param alias key identifier previously used in [generateSecretKey].
-     * Use this when clearing encryption/decryption key material.
-     */
-    fun deleteSecretKey(alias: String)
-
-    /**
      * Deletes a signing key pair from Android KeyStore.
      *
      * This is a no-op when the key pair does not exist.
@@ -89,51 +79,6 @@ interface MarkAuthenticatorApi {
      * Use this when clearing signing key material.
      */
     fun deleteKeyPair(alias: String)
-
-    /**
-     * Checks whether fingerprint hardware is available on the current device.
-     */
-    fun isDeviceSupportFingerprint(): Boolean
-
-    /**
-     * Checks whether face biometric hardware is available on the current device.
-     */
-    fun isDeviceSupportFaceAuth(): Boolean
-
-    /**
-     * Checks whether the device supports at least one biometric method.
-     */
-    fun isDeviceSupportBiometric(): Boolean
-
-    /**
-     * Checks whether at least one biometric credential is enrolled.
-     */
-    fun isBiometricEnrolled(): Boolean
-
-    /**
-     * Checks whether a device credential (PIN, pattern, or password) is enrolled.
-     */
-    fun isDeviceCredentialEnrolled(): Boolean
-
-    /**
-     * Returns normalized capability status for the provided authentication [method].
-     *
-     * @param method authentication type to check:
-     * [MarkAuthenticatorMethod.BIOMETRIC] or [MarkAuthenticatorMethod.DEVICE_CREDENTIAL].
-     */
-    fun checkAuthenticatorStatus(method: MarkAuthenticatorMethod): MarkAuthenticationStatus
-
-    /**
-     * Returns normalized capability status for secure authentication (strong biometric).
-     */
-    fun checkSecureAuthentication(): MarkAuthenticationStatus
-
-    /**
-     * Returns `true` when [method] can authenticate right now.
-     *
-     * @param method authentication type to check immediately.
-     */
-    fun canAuthenticate(method: MarkAuthenticatorMethod): Boolean
 
     /**
      * Shows authentication prompt using device credential authenticator.
@@ -182,16 +127,6 @@ interface MarkAuthenticatorApi {
     )
 
     /**
-     * Detects whether biometric enrollment changes invalidated a secret key.
-     *
-     * Use this for AES/encrypt-decrypt key aliases created by [generateSecretKey].
-     *
-     * @param alias secret-key alias.
-     * @return `true` when the key is permanently invalid due to enrollment changes.
-     */
-    fun isSecretKeyBiometricChanged(alias: String): Boolean
-
-    /**
      * Detects whether biometric enrollment changes invalidated a signing key pair.
      *
      * Use this for EC signing key-pair aliases created by [generateKeyPair].
@@ -202,68 +137,9 @@ interface MarkAuthenticatorApi {
     fun isKeyPairBiometricChanged(alias: String): Boolean
 
     /**
-     * Returns `true` when a secret key already exists for [alias].
-     */
-    fun isKeyExist(alias: String): Boolean
-
-    /**
      * Returns `true` when a key pair already exists for [alias].
      */
     fun isKeyPairExist(alias: String): Boolean
-
-    /**
-     * Performs strong-biometric authentication and encrypts [text].
-     *
-     * @param activity [FragmentActivity] used to host [androidx.biometric.BiometricPrompt].
-     * @param alias key identifier for an AES key in Android KeyStore.
-     * Developers should keep this stable for decrypt flow compatibility.
-     * @param title primary prompt title.
-     * @param subTitle optional secondary prompt text.
-     * @param description prompt explanation shown to user.
-     * @param negativeText negative button label.
-     * @param confirmationRequired platform extra confirmation behavior.
-     * @param callback callback that receives encoded encrypted payload and encoded IV.
-     * @param text plaintext to encrypt after successful authentication.
-     */
-    fun encrypt(
-        activity: FragmentActivity,
-        alias: String,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
-        callback: EncryptAuthenticationCallback,
-        text: String,
-    )
-
-    /**
-     * Performs strong-biometric authentication and decrypts [encodedEncryptedText].
-     *
-     * @param activity [FragmentActivity] used to host [androidx.biometric.BiometricPrompt].
-     * @param alias key identifier for an AES key in Android KeyStore.
-     * Must match the alias used during encrypt.
-     * @param encodedEncryptedText encrypted text from encrypt flow, encoded in Base64.
-     * @param encodedIVKey initialization vector (IV) from encrypt flow, encoded in Base64.
-     * @param title primary prompt title.
-     * @param subTitle optional secondary prompt text.
-     * @param description prompt explanation shown to user.
-     * @param negativeText negative button label.
-     * @param confirmationRequired platform extra confirmation behavior.
-     * @param callback callback that receives decrypted plain text.
-     */
-    fun decrypt(
-        activity: FragmentActivity,
-        alias: String,
-        encodedEncryptedText: String,
-        encodedIVKey: String,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
-        callback: DecryptAuthenticationCallback,
-    )
 
     /**
      * Performs strong-biometric authentication and signs [text] using an EC private key.
