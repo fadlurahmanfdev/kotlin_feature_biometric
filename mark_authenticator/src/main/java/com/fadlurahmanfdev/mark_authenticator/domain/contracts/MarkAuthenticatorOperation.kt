@@ -4,6 +4,7 @@ import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
+import java.security.cert.Certificate
 import javax.crypto.SecretKey
 
 /**
@@ -36,6 +37,11 @@ interface MarkAuthenticatorOperation {
         userAuthenticationRequired: Boolean = true,
         keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit = {},
     ): SecretKey
+
+    fun getCertificate(keyStoreAlias: String): Certificate
+    fun getCertificateChain(keyStoreAlias: String): Array<Certificate>
+
+    fun getCertificateAlias(certificate: Certificate): String
 
     fun isKeyExist(keyStoreAlias: String): Boolean
 

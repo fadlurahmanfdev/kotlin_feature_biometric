@@ -2,18 +2,18 @@ package com.fadlurahmanfdev.mark_authenticator.api
 
 import android.content.Context
 import android.os.Build
+import android.security.keystore.KeyGenParameterSpec
 import androidx.annotation.RequiresApi
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.WeakAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationStatus
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
+import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorOperation
+import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorOperation
 import com.fadlurahmanfdev.mark_authenticator.internal.composition.MarkAuthenticatorCompositionRoot
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.AndroidDeviceCapabilityDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.DeviceCapabilityDataSource
-import java.security.KeyPair
 import java.security.cert.Certificate
 import javax.crypto.SecretKey
 
@@ -23,11 +23,23 @@ import javax.crypto.SecretKey
  * This class delegates all operations to the internal implementation while keeping a stable,
  * consumer-friendly API.
  */
-class MarkAuthenticator(context: Context) : MarkAuthenticatorApi {
+class MarkAuthenticator internal constructor(
+    private val context: Context,
+    private val operation: MarkAuthenticatorOperation
+) {
     private val delegate: MarkAuthenticatorApi = MarkAuthenticatorCompositionRoot.create(context)
 
     private val deviceCapabilityDataSource: DeviceCapabilityDataSource =
         AndroidDeviceCapabilityDataSource(context)
+
+    companion object {
+        fun create(context: Context) : MarkAuthenticator {
+            return MarkAuthenticator(
+                context = context,
+                operation = DefaultMarkAuthenticatorOperation.create()
+            )
+        }
+    }
 
     /**
      * Generates a new Android KeyStore secret key for [alias].
@@ -37,126 +49,42 @@ class MarkAuthenticator(context: Context) : MarkAuthenticatorApi {
      * @param isStrongBoxBacked when `true`, requests StrongBox-backed key storage.
      * @param userAuthenticationRequired when `true`, key usage requires user authentication.
      */
-    override fun generateSecretKey(
-        alias: String,
-        attestationChallenge: ByteArray?,
-        invalidatedByBiometricEnrollment: Boolean,
-        isStrongBoxBacked: Boolean,
-        userAuthenticationRequired: Boolean,
-    ): SecretKey = delegate.generateSecretKey(
-        alias = alias,
+    fun generateSecretKey(
+        keyStoreAlias: String,
+        keySize : Int = 256,
+        attestationChallenge: ByteArray? = null,
+        invalidatedByBiometricEnrollment: Boolean = true,
+        strongBoxBacked: Boolean,
+        userAuthenticationRequired: Boolean = true,
+        keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit = {},
+    ): SecretKey = operation.generateSecretKey(
+        keyStoreAlias = keyStoreAlias,
+        keySize = keySize,
         attestationChallenge = attestationChallenge,
         invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
-        isStrongBoxBacked = isStrongBoxBacked,
-        userAuthenticationRequired = userAuthenticationRequired
+        strongBoxBacked = strongBoxBacked,
+        userAuthenticationRequired = userAuthenticationRequired,
+        keyGenParameterSpecBuilder = keyGenParameterSpecBuilder,
     )
 
-    /**
-     * Generates an EC key pair for signing and returns [KeyPair].
-     *
-     * @param alias key-pair identifier in Android KeyStore.
-     * Developers should keep this value stable to reuse the same private key for signing.
-     * @param invalidatedByBiometricEnrollment when `true`, key pair becomes invalid after biometric
-     * enrollment changes.
-     * @param isStrongBoxBacked when `true`, requests StrongBox-backed key-pair storage.
-     * @param userAuthenticationParametersTimeout optional timeout (seconds) for key reuse after auth.
-     * @param userAuthenticationParametersType optional Android keystore auth type bitmask.
-     * @param userAuthenticationRequired when `true`, private-key operations require user auth.
-     */
-    override fun generateKeyPair(
-        alias: String,
-        attestationChallenge: ByteArray?,
-        invalidatedByBiometricEnrollment: Boolean,
-        isStrongBoxBacked: Boolean,
-        userAuthenticationParametersTimeout: Int?,
-        userAuthenticationParametersType: Int?,
-        userAuthenticationRequired: Boolean,
-    ): KeyPair = delegate.generateKeyPair(
-        alias = alias,
-        attestationChallenge = attestationChallenge,
-        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
-        isStrongBoxBacked = isStrongBoxBacked,
-        userAuthenticationParametersTimeout = userAuthenticationParametersTimeout,
-        userAuthenticationParametersType = userAuthenticationParametersType,
-        userAuthenticationRequired = userAuthenticationRequired
-    )
+    fun getCertificate(alias: String): Certificate = operation.getCertificate(alias)
+    fun getCertificateChain(alias: String): Array<Certificate> =
+        operation.getCertificateChain(alias)
 
-    override fun getCertificate(alias: String): Certificate = delegate.getCertificate(alias)
-    override fun getCertificateChain(alias: String): Array<Certificate> = delegate.getCertificateChain(alias)
-
-    override fun getCertificateAlias(certificate: Certificate): String = delegate.getCertificateAlias(certificate)
-
-    /**
-     * Returns `true` if secret key already exists for [alias].
-     */
-    override fun isKeyExist(alias: String): Boolean = delegate.isKeyExist(alias)
-
-    /**
-     * Returns `true` if signing key pair already exists for [alias].
-     */
-    override fun isKeyPairExist(alias: String): Boolean = delegate.isKeyPairExist(alias)
-
-    /**
-     * Deletes key stored under [alias]. This is a no-op when key does not exist.
-     *
-     * Use this for encryption/decryption key aliases.
-     */
-    override fun deleteSecretKey(alias: String) = delegate.deleteSecretKey(alias = alias)
+    fun getCertificateAlias(certificate: Certificate): String =
+        operation.getCertificateAlias(certificate)
 
     /**
      * Deletes signing key pair stored under [alias]. This is a no-op when key pair does not exist.
      *
      * Use this for signing key-pair aliases.
      */
-    override fun deleteKeyPair(alias: String) = delegate.deleteKeyPair(alias = alias)
-
-    /**
-     * Checks whether fingerprint hardware is available.
-     */
-    override fun isDeviceSupportFingerprint(): Boolean = delegate.isDeviceSupportFingerprint()
-
-    /**
-     * Checks whether face-authentication hardware is available.
-     */
-    override fun isDeviceSupportFaceAuth(): Boolean = delegate.isDeviceSupportFaceAuth()
-
-    /**
-     * Checks whether at least one biometric method is supported.
-     */
-    override fun isDeviceSupportBiometric(): Boolean = delegate.isDeviceSupportBiometric()
-
-    /**
-     * Checks whether biometric credential is already enrolled.
-     */
-    override fun isBiometricEnrolled(): Boolean = delegate.isBiometricEnrolled()
-
-    /**
-     * Checks whether PIN/pattern/password is already enrolled.
-     */
-    override fun isDeviceCredentialEnrolled(): Boolean = delegate.isDeviceCredentialEnrolled()
-
-    /**
-     * Returns normalized status for [method].
-     */
-    override fun checkAuthenticatorStatus(method: MarkAuthenticatorMethod): MarkAuthenticationStatus =
-        delegate.checkAuthenticatorStatus(method = method)
-
-    /**
-     * Returns normalized status for secure authentication (strong biometric).
-     */
-    override fun checkSecureAuthentication(): MarkAuthenticationStatus =
-        delegate.checkSecureAuthentication()
-
-    /**
-     * Returns `true` when [method] can authenticate in current device state.
-     */
-    override fun canAuthenticate(method: MarkAuthenticatorMethod): Boolean =
-        delegate.canAuthenticate(method = method)
+    fun deleteKeyPair(alias: String) = delegate.deleteKeyPair(alias = alias)
 
     /**
      * Shows device credential authentication prompt.
      */
-    override fun authenticateDeviceCredential(
+    fun authenticateDeviceCredential(
         activity: FragmentActivity,
         title: String,
         subTitle: String?,
@@ -177,7 +105,7 @@ class MarkAuthenticator(context: Context) : MarkAuthenticatorApi {
     /**
      * Shows weak biometric authentication prompt.
      */
-    override fun authenticateBiometric(
+    fun authenticateBiometric(
         activity: FragmentActivity,
         title: String,
         subTitle: String?,
@@ -196,80 +124,12 @@ class MarkAuthenticator(context: Context) : MarkAuthenticatorApi {
     )
 
     /**
-     * Detects whether enrollment changes invalidated an AES secret key.
-     *
-     * @param alias alias previously used in [generateSecretKey].
-     */
-    @RequiresApi(Build.VERSION_CODES.M)
-    override fun isSecretKeyBiometricChanged(alias: String): Boolean =
-        delegate.isSecretKeyBiometricChanged(alias = alias)
-
-    /**
      * Detects whether enrollment changes invalidated an EC key pair.
      *
      * @param alias alias previously used in [generateKeyPair].
      */
-    @RequiresApi(Build.VERSION_CODES.M)
-    override fun isKeyPairBiometricChanged(alias: String): Boolean =
+    fun isKeyPairBiometricChanged(alias: String): Boolean =
         delegate.isKeyPairBiometricChanged(alias = alias)
-
-    /**
-     * Authenticates using strong biometric and prepares cipher for encryption.
-     *
-     * This overload manages key and cipher internally.
-     */
-    @RequiresApi(Build.VERSION_CODES.M)
-    override fun encrypt(
-        activity: FragmentActivity,
-        alias: String,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
-        callback: EncryptAuthenticationCallback,
-        text: String,
-    ) = delegate.encrypt(
-        activity = activity,
-        alias = alias,
-        text = text,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        confirmationRequired = confirmationRequired,
-        callback = callback,
-    )
-
-    /**
-     * Authenticates using strong biometric and prepares cipher for decryption.
-     *
-     * This overload manages key and cipher internally.
-     */
-    @RequiresApi(Build.VERSION_CODES.M)
-    override fun decrypt(
-        activity: FragmentActivity,
-        alias: String,
-        encodedEncryptedText: String,
-        encodedIVKey: String,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
-        callback: DecryptAuthenticationCallback,
-    ) = delegate.decrypt(
-        activity = activity,
-        alias = alias,
-        encodedEncryptedText = encodedEncryptedText,
-        encodedIVKey = encodedIVKey,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        confirmationRequired = confirmationRequired,
-        callback = callback,
-    )
 
     /**
      * Returns whether the current device supports StrongBox.
@@ -281,7 +141,7 @@ class MarkAuthenticator(context: Context) : MarkAuthenticatorApi {
     /**
      * Performs strong-biometric prompt and signs [text] with a key pair from [alias].
      */
-    override fun signing(
+    fun signing(
         activity: FragmentActivity,
         alias: String,
         text: String,

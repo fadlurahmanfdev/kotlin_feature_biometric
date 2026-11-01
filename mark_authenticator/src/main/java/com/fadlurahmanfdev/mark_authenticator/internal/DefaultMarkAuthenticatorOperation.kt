@@ -7,10 +7,9 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultAndroidKeyStoreSecretKeyManager
+import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
+import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyManager
 import com.fadlurahmanfdev.crypto_vault.api.aes.CryptoVaultAESAndroidKeyStore
-import com.fadlurahmanfdev.crypto_vault.api.enums.aes.CryptoVaultAESTransformation
-import com.fadlurahmanfdev.crypto_vault.api.enums.aes.rawTransformation
 import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorConstant
@@ -18,19 +17,21 @@ import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorMessageConstant
 import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorOperation
 import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
 import java.nio.charset.StandardCharsets
+import java.security.cert.Certificate
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
 
 internal class DefaultMarkAuthenticatorOperation internal constructor(
     private val cryptoVaultAES: CryptoVaultAESAndroidKeyStore,
-    private val secretKeyManager: CryptoVaultAndroidKeyStoreSecretKeyManager,
+    private val cryptoVaultKeyManager: CryptoVaultKeyManager,
+    private val cryptoVaultCertificateManager: CryptoVaultCertificateManager,
 ) : MarkAuthenticatorOperation {
     companion object {
         fun create(): MarkAuthenticatorOperation {
             return DefaultMarkAuthenticatorOperation(
                 cryptoVaultAES = CryptoVaultAESAndroidKeyStore.create(),
-                secretKeyManager = CryptoVaultAndroidKeyStoreSecretKeyManager.create()
+                cryptoVaultKeyManager = CryptoVaultKeyManager.create(),
+                cryptoVaultCertificateManager = CryptoVaultCertificateManager.create(),
             )
         }
     }
@@ -43,12 +44,10 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
         strongBoxBacked: Boolean,
         userAuthenticationRequired: Boolean,
         keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit
-    ): SecretKey = secretKeyManager.generateKey(
+    ): SecretKey = cryptoVaultAES.generateKey(
         keyStoreAlias = keyStoreAlias,
         keySize = keySize,
         strongBoxBacked = strongBoxBacked,
-        blockMode = CryptoVaultAESTransformation.GCM_NO_PADDING.blockMode.value,
-        padding = CryptoVaultAESTransformation.GCM_NO_PADDING.padding.value,
         keyGenParameterSpecBuilder = {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
                 if (attestationChallenge != null) {
@@ -64,7 +63,13 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
         }
     )
 
-    override fun isKeyExist(keyStoreAlias: String): Boolean = secretKeyManager.isKeyExist(keyStoreAlias = keyStoreAlias)
+    override fun getCertificate(keyStoreAlias: String): Certificate = cryptoVaultCertificateManager.getCertificate(keyStoreAlias)
+
+    override fun getCertificateChain(keyStoreAlias: String): Array<Certificate> = cryptoVaultCertificateManager.getCertificateChain(keyStoreAlias)
+
+    override fun getCertificateAlias(certificate: Certificate): String = cryptoVaultCertificateManager.getCertificateAlias(certificate)
+
+    override fun isKeyExist(keyStoreAlias: String): Boolean = cryptoVaultKeyManager.isKeyExist(keyStoreAlias = keyStoreAlias)
 
     override fun encrypt(
         activity: FragmentActivity,
@@ -78,14 +83,16 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
         text: String
     ) {
         try {
-            val secretKey = secretKeyManager.loadKey(keyStoreAlias = keyStoreAlias)
-                ?: throw MarkAuthenticatorException(
+            val isKeyExist = cryptoVaultKeyManager.isKeyExist(keyStoreAlias)
+            if (!isKeyExist) {
+                throw MarkAuthenticatorException(
                     code = ErrorConstant.SECRET_KEY_MISSING,
                     message = "${ErrorMessageConstant.SECRET_KEY_MISSING} keyStoreAlias=$keyStoreAlias",
                 )
+            }
 
-            val cipher =
-                Cipher.getInstance(CryptoVaultAESTransformation.GCM_NO_PADDING.rawTransformation())
+            val secretKey = cryptoVaultKeyManager.getKey(keyStoreAlias)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
             cipher.init(Cipher.ENCRYPT_MODE, secretKey)
             promptAuthenticate(
                 activity = activity,
@@ -171,14 +178,18 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
         callback: DecryptAuthenticationCallback
     ) {
         try {
-            val secretKey = secretKeyManager.loadKey(keyStoreAlias = keyStoreAlias)
-                ?: throw MarkAuthenticatorException(
+            val isKeyExist = cryptoVaultKeyManager.isKeyExist(keyStoreAlias)
+            if (!isKeyExist) {
+                throw MarkAuthenticatorException(
                     code = ErrorConstant.SECRET_KEY_MISSING,
                     message = "${ErrorMessageConstant.SECRET_KEY_MISSING} keyStoreAlias=$keyStoreAlias",
                 )
+            }
 
-            val cipher = Cipher.getInstance(CryptoVaultAESTransformation.GCM_NO_PADDING.rawTransformation())
-            cipher.init(Cipher.DECRYPT_MODE, secretKey, GCMParameterSpec(128, ivKey))
+            val secretKey = cryptoVaultKeyManager.getKey(keyStoreAlias)
+            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+            cipher.init(Cipher.DECRYPT_MODE, secretKey)
+
             promptAuthenticate(
                 activity = activity,
                 authenticator = BiometricManager.Authenticators.BIOMETRIC_STRONG,
