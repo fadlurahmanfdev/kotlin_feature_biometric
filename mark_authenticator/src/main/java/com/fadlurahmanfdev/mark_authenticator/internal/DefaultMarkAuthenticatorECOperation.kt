@@ -195,13 +195,10 @@ internal class DefaultMarkAuthenticatorECOperation(
     ) {
         try {
             val keyPair = cryptoVaultKeyManager.getKeyPair(keyStoreAlias)
-            val signatureInstance = signatureDataSource.generateSignature()
-            signatureInstance.initVerify(keyPair.public)
-            signatureInstance.update(text.toByteArray())
-            promptAuthenticate(
+            promptDataSource.authenticateV2(
                 activity = activity,
                 authenticator = AndroidXBiometricManager.Authenticators.BIOMETRIC_STRONG,
-                cryptoObject = BiometricPrompt.CryptoObject(signatureInstance),
+                cryptoObject = null,
                 description = description,
                 negativeText = negativeText,
                 confirmationRequired = confirmationRequired,
@@ -210,24 +207,21 @@ internal class DefaultMarkAuthenticatorECOperation(
                 callback = object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
                         super.onAuthenticationSucceeded(result)
-
-                        val cryptoObject = result.cryptoObject ?: throw MarkAuthenticatorException(
-                            code = ErrorConstant.CRYPTO_OBJECT_MISSING,
-                            message = ErrorMessageConstant.CRYPTO_OBJECT_MISSING,
-                        )
-                        val cryptoObjectSignature =
-                            cryptoObject.signature ?: throw MarkAuthenticatorException(
-                                code = ErrorConstant.CRYPTO_OBJECT_SIGNATURE_MISSING,
-                                message = ErrorMessageConstant.CRYPTO_OBJECT_SIGNATURE_MISSING,
+                        try {
+                            val signatureInstance = signatureDataSource.generateSignature()
+                            signatureInstance.initVerify(keyPair.public)
+                            signatureInstance.update(text.toByteArray())
+                            val isVerify = signatureInstance.verify(signatureBytes)
+                            callback.onSuccessAuthenticate(isVerify)
+                        } catch (verifyError: Throwable) {
+                            callback.onErrorAuthenticate(
+                                MarkAuthenticatorException(
+                                    code = ErrorConstant.UNABLE_SECURE_AUTHENTICATE,
+                                    message = verifyError.message,
+                                    cause = verifyError,
+                                ),
                             )
-
-                        cryptoObjectSignature.update(text.toByteArray())
-                        val isVerify = cryptoObjectSignature.verify(signatureBytes)
-
-                        callback.onSuccessAuthenticate(
-                            cryptoObject,
-                            isVerify,
-                        )
+                        }
                     }
 
                     override fun onAuthenticationFailed() {
