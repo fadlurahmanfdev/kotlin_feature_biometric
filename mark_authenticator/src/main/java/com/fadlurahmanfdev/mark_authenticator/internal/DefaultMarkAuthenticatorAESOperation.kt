@@ -1,5 +1,6 @@
 package com.fadlurahmanfdev.mark_authenticator.internal
 
+import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import androidx.biometric.BiometricManager
@@ -177,10 +178,6 @@ internal class DefaultMarkAuthenticatorAESOperation internal constructor(
                 ),
             )
         }
-    }
-
-    override fun isSupportStrongBox(): Boolean {
-        TODO("Not yet implemented")
     }
 
     override fun getCertificate(keyStoreAlias: String): Certificate = cryptoVaultCertificateManager.getCertificate(keyStoreAlias)
