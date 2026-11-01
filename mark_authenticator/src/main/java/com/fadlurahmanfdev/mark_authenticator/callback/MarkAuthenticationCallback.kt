@@ -1,7 +1,7 @@
-package com.fadlurahmanfdev.mark_authenticator.api.callback
+package com.fadlurahmanfdev.mark_authenticator.callback
 
 import androidx.biometric.BiometricPrompt
-import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
+import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
 
 /**
  * Base callback for all authentication flows.

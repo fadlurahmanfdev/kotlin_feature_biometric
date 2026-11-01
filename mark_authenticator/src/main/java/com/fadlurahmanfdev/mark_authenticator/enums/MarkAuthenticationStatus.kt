@@ -1,4 +1,4 @@
-package com.fadlurahmanfdev.mark_authenticator.domain.enums
+package com.fadlurahmanfdev.mark_authenticator.enums
 
 /**
  * Normalized authentication capability states.

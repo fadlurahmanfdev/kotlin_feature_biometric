@@ -1,6 +1,4 @@
-package com.fadlurahmanfdev.mark_authenticator.domain.exception
-
-import java.io.IOException
+package com.fadlurahmanfdev.mark_authenticator.exception
 
 /**
  * Domain exception exposed to consumer applications.
@@ -9,7 +7,7 @@ import java.io.IOException
  * [code], while still receiving a readable [message] and optional original [cause].
  *
  * @property code machine-readable error code
- * (for example values from [com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorConstant]).
+ * (for example values from [com.fadlurahmanfdev.mark_authenticator.internal.constant.ErrorConstant]).
  * @property message human-readable description from platform or library.
  * @property cause underlying throwable when available.
  */

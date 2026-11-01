@@ -1,10 +1,11 @@
-package com.fadlurahmanfdev.mark_authenticator.domain.contracts
+package com.fadlurahmanfdev.mark_authenticator.contracts
 
 import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.VerifySigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.VerifySigningAuthenticationCallback
 import java.security.KeyPair
+import java.security.cert.Certificate
 
 /**
  * Public contract exposed by Mark Authenticator.
@@ -88,4 +89,9 @@ interface MarkAuthenticatorECOperation {
         confirmationRequired: Boolean,
         callback: VerifySigningAuthenticationCallback,
     )
+
+    fun getCertificate(keyStoreAlias: String): Certificate
+    fun getCertificateChain(keyStoreAlias: String): Array<Certificate>
+
+    fun getCertificateAlias(certificate: Certificate): String
 }

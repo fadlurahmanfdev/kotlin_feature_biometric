@@ -1,119 +1,50 @@
 package com.fadlurahmanfdev.mark_authenticator.internal
 
-import android.os.Build
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyPermanentlyInvalidatedException
+import android.content.Context
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
-import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyManager
-import com.fadlurahmanfdev.crypto_vault.api.aes.CryptoVaultAESAndroidKeyStore
-import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorConstant
-import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorMessageConstant
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorOperation
-import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
-import java.nio.charset.StandardCharsets
-import java.security.cert.Certificate
-import javax.crypto.Cipher
-import javax.crypto.SecretKey
+import com.fadlurahmanfdev.mark_authenticator.callback.MarkAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.WeakAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorOperation
+import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
+import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.AndroidPromptDataSource
+import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.PromptDataSource
+import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.PromptRequest
 
 internal class DefaultMarkAuthenticatorOperation internal constructor(
-    private val cryptoVaultAES: CryptoVaultAESAndroidKeyStore,
-    private val cryptoVaultKeyManager: CryptoVaultKeyManager,
-    private val cryptoVaultCertificateManager: CryptoVaultCertificateManager,
+    private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorOperation {
     companion object {
-        fun create(): MarkAuthenticatorOperation {
+        fun create(context: Context): MarkAuthenticatorOperation {
             return DefaultMarkAuthenticatorOperation(
-                cryptoVaultAES = CryptoVaultAESAndroidKeyStore.create(),
-                cryptoVaultKeyManager = CryptoVaultKeyManager.create(),
-                cryptoVaultCertificateManager = CryptoVaultCertificateManager.create(),
+                promptDataSource = AndroidPromptDataSource(context)
             )
         }
     }
 
-    override fun generateSecretKey(
-        keyStoreAlias: String,
-        keySize: Int,
-        attestationChallenge: ByteArray?,
-        invalidatedByBiometricEnrollment: Boolean,
-        strongBoxBacked: Boolean,
-        userAuthenticationRequired: Boolean,
-        keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit
-    ): SecretKey = cryptoVaultAES.generateKey(
-        keyStoreAlias = keyStoreAlias,
-        keySize = keySize,
-        strongBoxBacked = strongBoxBacked,
-        keyGenParameterSpecBuilder = {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                if (attestationChallenge != null) {
-                    setAttestationChallenge(attestationChallenge)
-                }
-
-                setInvalidatedByBiometricEnrollment(invalidatedByBiometricEnrollment)
-
-                setUserAuthenticationRequired(userAuthenticationRequired)
-            }
-
-            keyGenParameterSpecBuilder()
-        }
-    )
-
-    override fun getCertificate(keyStoreAlias: String): Certificate = cryptoVaultCertificateManager.getCertificate(keyStoreAlias)
-
-    override fun getCertificateChain(keyStoreAlias: String): Array<Certificate> = cryptoVaultCertificateManager.getCertificateChain(keyStoreAlias)
-
-    override fun getCertificateAlias(certificate: Certificate): String = cryptoVaultCertificateManager.getCertificateAlias(certificate)
-
-    override fun isKeyExist(keyStoreAlias: String): Boolean = cryptoVaultKeyManager.isKeyExist(keyStoreAlias = keyStoreAlias)
-
-    override fun encrypt(
+    override fun authenticateDeviceCredential(
         activity: FragmentActivity,
-        keyStoreAlias: String,
         title: String,
         subTitle: String?,
         description: String,
         negativeText: String,
         confirmationRequired: Boolean,
-        callback: EncryptAuthenticationCallback,
-        text: String
+        callback: WeakAuthenticationCallback,
     ) {
-        try {
-            val isKeyExist = cryptoVaultKeyManager.isKeyExist(keyStoreAlias)
-            if (!isKeyExist) {
-                throw MarkAuthenticatorException(
-                    code = ErrorConstant.SECRET_KEY_MISSING,
-                    message = "${ErrorMessageConstant.SECRET_KEY_MISSING} keyStoreAlias=$keyStoreAlias",
-                )
-            }
-
-            val secretKey = cryptoVaultKeyManager.getKey(keyStoreAlias)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.ENCRYPT_MODE, secretKey)
-            promptAuthenticate(
+        promptDataSource.authenticate(
+            PromptRequest(
                 activity = activity,
-                authenticator = BiometricManager.Authenticators.BIOMETRIC_STRONG,
+                title = title,
+                subTitle = subTitle,
+                description = description,
+                negativeText = negativeText,
+                confirmationRequired = confirmationRequired,
+                authenticator = BiometricManager.Authenticators.DEVICE_CREDENTIAL,
+                cryptoObject = null,
                 callback = object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        super.onAuthenticationSucceeded(result)
-
-                        val cryptoObject = result.cryptoObject ?: throw MarkAuthenticatorException(
-                            code = ErrorConstant.CRYPTO_OBJECT_MISSING,
-                            message = ErrorMessageConstant.CRYPTO_OBJECT_MISSING,
-                        )
-
-                        val resultCipher = cryptoObject.cipher ?: throw MarkAuthenticatorException(
-                            code = ErrorConstant.CIPHER_MISSING,
-                            message = ErrorMessageConstant.CIPHER_MISSING,
-                        )
-
-                        val encrypted = resultCipher.doFinal(text.toByteArray())
-                        val ivKey = resultCipher.iv
-                        callback.onSuccessAuthenticate(cryptoObject, encrypted, ivKey)
+                        callback.onSuccessAuthenticate()
                     }
 
                     override fun onAuthenticationFailed() {
@@ -121,101 +52,35 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        if (errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
-                            errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
-                            errorCode == BiometricPrompt.ERROR_CANCELED
-                        ) {
-                            callback.onCanceled()
-                            return
-                        }
-
-                        callback.onErrorAuthenticate(
-                            MarkAuthenticatorException(
-                                code = errorCode.toString(),
-                                message = errString.toString(),
-                            ),
-                        )
+                        dispatchAuthenticationError(errorCode, errString, callback)
                     }
                 },
-                confirmationRequired = confirmationRequired,
-                cryptoObject = BiometricPrompt.CryptoObject(cipher),
-                description = description,
-                negativeText = negativeText,
-                title = title,
-                subTitle = subTitle,
-            )
-        } catch (e: Throwable) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                callback.onErrorAuthenticate(
-                    MarkAuthenticatorException(
-                        code = ErrorConstant.KEY_PERMANENTLY_INVALIDATED,
-                        message = e.message,
-                        cause = e,
-                    ),
-                )
-            } else {
-                callback.onErrorAuthenticate(
-                    MarkAuthenticatorException(
-                        code = ErrorConstant.UNABLE_SECURE_AUTHENTICATE,
-                        message = e.message,
-                        cause = e,
-                    ),
-                )
-            }
-        }
+            ),
+        )
     }
 
-    override fun decrypt(
+    override fun authenticateBiometric(
         activity: FragmentActivity,
-        keyStoreAlias: String,
-        encrypted: ByteArray,
-        ivKey: ByteArray,
         title: String,
         subTitle: String?,
         description: String,
         negativeText: String,
         confirmationRequired: Boolean,
-        callback: DecryptAuthenticationCallback
+        callback: WeakAuthenticationCallback,
     ) {
-        try {
-            val isKeyExist = cryptoVaultKeyManager.isKeyExist(keyStoreAlias)
-            if (!isKeyExist) {
-                throw MarkAuthenticatorException(
-                    code = ErrorConstant.SECRET_KEY_MISSING,
-                    message = "${ErrorMessageConstant.SECRET_KEY_MISSING} keyStoreAlias=$keyStoreAlias",
-                )
-            }
-
-            val secretKey = cryptoVaultKeyManager.getKey(keyStoreAlias)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, secretKey)
-
-            promptAuthenticate(
+        promptDataSource.authenticate(
+            PromptRequest(
                 activity = activity,
-                authenticator = BiometricManager.Authenticators.BIOMETRIC_STRONG,
                 title = title,
                 subTitle = subTitle,
                 description = description,
                 negativeText = negativeText,
                 confirmationRequired = confirmationRequired,
-                cryptoObject = BiometricPrompt.CryptoObject(cipher),
+                authenticator = BiometricManager.Authenticators.BIOMETRIC_WEAK,
+                cryptoObject = null,
                 callback = object : BiometricPrompt.AuthenticationCallback() {
                     override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        super.onAuthenticationSucceeded(result)
-
-                        val cryptoObject = result.cryptoObject ?: throw MarkAuthenticatorException(
-                            code = ErrorConstant.CRYPTO_OBJECT_MISSING,
-                            message = ErrorMessageConstant.CRYPTO_OBJECT_MISSING,
-                        )
-
-                        val resultCipher = cryptoObject.cipher ?: throw MarkAuthenticatorException(
-                            code = ErrorConstant.CIPHER_MISSING,
-                            message = ErrorMessageConstant.CIPHER_MISSING,
-                        )
-
-                        val plainText = String(resultCipher.doFinal(encrypted), StandardCharsets.UTF_8)
-
-                        callback.onSuccessAuthenticate(cryptoObject, plainText)
+                        callback.onSuccessAuthenticate()
                     }
 
                     override fun onAuthenticationFailed() {
@@ -223,82 +88,32 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
                     }
 
                     override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        if (errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
-                            errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
-                            errorCode == BiometricPrompt.ERROR_CANCELED
-                        ) {
-                            callback.onCanceled()
-                            return
-                        }
-
-                        callback.onErrorAuthenticate(
-                            MarkAuthenticatorException(
-                                code = errorCode.toString(),
-                                message = errString.toString(),
-                            ),
-                        )
+                        dispatchAuthenticationError(errorCode, errString, callback)
                     }
                 },
-            )
-        } catch (e: Throwable) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                if (e is KeyPermanentlyInvalidatedException) {
-                    callback.onErrorAuthenticate(
-                        MarkAuthenticatorException(
-                            code = ErrorConstant.KEY_PERMANENTLY_INVALIDATED,
-                            message = e.message,
-                            cause = e,
-                        ),
-                    )
-                }
-            }
-            callback.onErrorAuthenticate(
-                MarkAuthenticatorException(
-                    code = ErrorConstant.UNABLE_SECURE_AUTHENTICATE,
-                    message = e.message,
-                    cause = e,
-                ),
-            )
-        }
+            ),
+        )
     }
 
-    private fun promptAuthenticate(
-        activity: FragmentActivity,
-        authenticator: Int,
-        callback: BiometricPrompt.AuthenticationCallback,
-        confirmationRequired: Boolean = true,
-        cryptoObject: BiometricPrompt.CryptoObject?,
-        description: String,
-        negativeText: String,
-        title: String,
-        subTitle: String?,
+    private fun dispatchAuthenticationError(
+        errorCode: Int,
+        errString: CharSequence,
+        callback: MarkAuthenticationCallback,
     ) {
-        val executor = ContextCompat.getMainExecutor(activity)
-        val promptBuilder = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .setDescription(description)
-            .setAllowedAuthenticators(authenticator)
-            .setConfirmationRequired(confirmationRequired)
-
-        if (!subTitle.isNullOrBlank()) {
-            promptBuilder.setSubtitle(subTitle)
+        if (errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
+            errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
+            errorCode == BiometricPrompt.ERROR_CANCELED
+        ) {
+            callback.onCanceled()
+            return
         }
 
-        if (authenticator != BiometricManager.Authenticators.DEVICE_CREDENTIAL) {
-            promptBuilder.setNegativeButtonText(negativeText)
-        }
-
-        val prompt = BiometricPrompt(activity, executor, callback)
-
-
-        val promptInfo = promptBuilder.build()
-
-
-        if (cryptoObject != null) {
-            prompt.authenticate(promptInfo, cryptoObject)
-        } else {
-            prompt.authenticate(promptInfo)
-        }
+        callback.onErrorAuthenticate(
+            MarkAuthenticatorException(
+                code = errorCode.toString(),
+                message = errString.toString(),
+            ),
+        )
     }
 
 }

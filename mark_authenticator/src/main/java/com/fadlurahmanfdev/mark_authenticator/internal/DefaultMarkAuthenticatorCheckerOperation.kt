@@ -4,10 +4,10 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.os.Build
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorCheckerOperation
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationStatus
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationType
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
+import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorCheckerOperation
+import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticationStatus
+import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticationType
+import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticatorMethod
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.AndroidDeviceCapabilityDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.DeviceCapabilityDataSource
 

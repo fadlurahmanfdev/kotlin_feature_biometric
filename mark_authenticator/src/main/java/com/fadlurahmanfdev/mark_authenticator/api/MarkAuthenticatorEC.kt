@@ -3,11 +3,12 @@ package com.fadlurahmanfdev.mark_authenticator.api
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.VerifySigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorECOperation
+import com.fadlurahmanfdev.mark_authenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.VerifySigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorECOperation
 import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorECOperation
 import java.security.KeyPair
+import java.security.cert.Certificate
 
 /**
  * Public entry point for Mark Authenticator.
@@ -99,4 +100,11 @@ class MarkAuthenticatorEC internal constructor(
         confirmationRequired = confirmationRequired,
         callback = callback,
     )
+
+    fun getCertificate(keyStoreAlias: String): Certificate = operation.getCertificate(keyStoreAlias)
+    fun getCertificateChain(keyStoreAlias: String): Array<Certificate> =
+        operation.getCertificateChain(keyStoreAlias)
+
+    fun getCertificateAlias(certificate: Certificate): String =
+        operation.getCertificateAlias(certificate)
 }

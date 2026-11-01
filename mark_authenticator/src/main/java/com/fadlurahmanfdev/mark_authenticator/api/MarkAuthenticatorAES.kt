@@ -2,10 +2,11 @@ package com.fadlurahmanfdev.mark_authenticator.api
 
 import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorAESOperation
+import com.fadlurahmanfdev.mark_authenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorAESOperation
 import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorAESOperation
+import java.security.cert.Certificate
 import javax.crypto.SecretKey
 
 /**
@@ -134,4 +135,11 @@ class MarkAuthenticatorAES internal constructor(
      * You can use this result for your own hardware capability telemetry.
      */
     fun isSupportStrongBox(): Boolean = operation.isSupportStrongBox()
+
+    fun getCertificate(alias: String): Certificate = operation.getCertificate(alias)
+    fun getCertificateChain(alias: String): Array<Certificate> =
+        operation.getCertificateChain(alias)
+
+    fun getCertificateAlias(certificate: Certificate): String =
+        operation.getCertificateAlias(certificate)
 }

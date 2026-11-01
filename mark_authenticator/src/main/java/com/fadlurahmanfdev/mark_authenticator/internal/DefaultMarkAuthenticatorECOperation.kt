@@ -6,26 +6,29 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
+import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyManager
 import com.fadlurahmanfdev.crypto_vault.api.ec.CryptoVaultECAndroidKeyStore
-import com.fadlurahmanfdev.mark_authenticator.api.callback.MarkAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.VerifySigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorConstant
-import com.fadlurahmanfdev.mark_authenticator.core.constant.ErrorMessageConstant
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorECOperation
-import com.fadlurahmanfdev.mark_authenticator.domain.exception.MarkAuthenticatorException
+import com.fadlurahmanfdev.mark_authenticator.callback.MarkAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.callback.VerifySigningAuthenticationCallback
+import com.fadlurahmanfdev.mark_authenticator.internal.constant.ErrorConstant
+import com.fadlurahmanfdev.mark_authenticator.internal.constant.ErrorMessageConstant
+import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorECOperation
+import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.ECSignatureDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.crypto.SignatureDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.mark_authenticator.internal.dependency.prompt.PromptDataSource
 import java.security.KeyPair
+import java.security.cert.Certificate
 import androidx.biometric.BiometricManager as AndroidXBiometricManager
 
 internal class DefaultMarkAuthenticatorECOperation(
     private val cryptoVaultKeyManager: CryptoVaultKeyManager,
     private val cryptoVaultECAndroidKeyStore: CryptoVaultECAndroidKeyStore,
     private val signatureDataSource: SignatureDataSource,
+    private val cryptoVaultCertificateManager: CryptoVaultCertificateManager,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorECOperation {
 
@@ -35,6 +38,7 @@ internal class DefaultMarkAuthenticatorECOperation(
                 cryptoVaultKeyManager = CryptoVaultKeyManager.create(),
                 cryptoVaultECAndroidKeyStore = CryptoVaultECAndroidKeyStore.create(),
                 signatureDataSource = ECSignatureDataSource(),
+                cryptoVaultCertificateManager = CryptoVaultCertificateManager.create(),
                 promptDataSource = AndroidPromptDataSource(context)
             )
         }
@@ -251,6 +255,12 @@ internal class DefaultMarkAuthenticatorECOperation(
             )
         }
     }
+
+    override fun getCertificate(keyStoreAlias: String): Certificate = cryptoVaultCertificateManager.getCertificate(keyStoreAlias)
+
+    override fun getCertificateChain(keyStoreAlias: String): Array<Certificate> = cryptoVaultCertificateManager.getCertificateChain(keyStoreAlias)
+
+    override fun getCertificateAlias(certificate: Certificate): String = cryptoVaultCertificateManager.getCertificateAlias(certificate)
 
     private fun dispatchAuthenticationError(
         errorCode: Int,

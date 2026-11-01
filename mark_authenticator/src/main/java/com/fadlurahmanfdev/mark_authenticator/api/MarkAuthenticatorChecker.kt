@@ -1,29 +1,10 @@
 package com.fadlurahmanfdev.mark_authenticator.api
 
 import android.content.Context
-import android.content.pm.PackageManager
-import android.hardware.biometrics.BiometricManager
-import android.os.Build
-import android.security.keystore.KeyGenParameterSpec
-import androidx.annotation.RequiresApi
-import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.api.callback.WeakAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorCheckerOperation
-import com.fadlurahmanfdev.mark_authenticator.domain.contracts.MarkAuthenticatorOperation
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationStatus
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticationType
-import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMethod
+import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorCheckerOperation
+import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticationStatus
+import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticatorMethod
 import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorCheckerOperation
-import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorOperation
-import com.fadlurahmanfdev.mark_authenticator.internal.composition.MarkAuthenticatorCompositionRoot
-import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.AndroidDeviceCapabilityDataSource
-import com.fadlurahmanfdev.mark_authenticator.internal.dependency.capability.DeviceCapabilityDataSource
-import java.security.KeyPair
-import java.security.cert.Certificate
-import javax.crypto.SecretKey
 
 /**
  * Public entry point for Mark Authenticator.
@@ -35,10 +16,6 @@ class MarkAuthenticatorChecker internal constructor(
     private val context: Context,
     private val operation: MarkAuthenticatorCheckerOperation
 ) {
-    private val delegate: MarkAuthenticatorApi = MarkAuthenticatorCompositionRoot.create(context)
-
-    private val deviceCapabilityDataSource: DeviceCapabilityDataSource =
-        AndroidDeviceCapabilityDataSource(context)
 
     companion object {
         fun create(context: Context) : MarkAuthenticatorChecker {

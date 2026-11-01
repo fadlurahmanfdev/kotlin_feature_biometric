@@ -1,4 +1,4 @@
-package com.fadlurahmanfdev.mark_authenticator.domain.enums
+package com.fadlurahmanfdev.mark_authenticator.enums
 
 /**
  * Authentication methods supported by Mark Authenticator.
