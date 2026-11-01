@@ -4,54 +4,33 @@ import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticationStatus
 import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticatorMethod
 
 /**
- * Public contract exposed by Mark Authenticator.
+ * Internal/public operation contract for [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker].
  *
- * It groups capability checks, prompt-based authentication, and secure cryptography helpers
- * (encrypt, decrypt, and signing).
+ * Prefer the API class for app code. Method order mirrors consumer grouping:
+ * hardware support → enrollment → status helpers.
  */
 interface MarkAuthenticatorCheckerOperation {
-    /**
-     * Checks whether fingerprint hardware is available on the current device.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker.isDeviceSupportFingerprint]. */
     fun isDeviceSupportFingerprint(): Boolean
 
-    /**
-     * Checks whether face biometric hardware is available on the current device.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker.isDeviceSupportFaceAuth]. */
     fun isDeviceSupportFaceAuth(): Boolean
 
-    /**
-     * Checks whether the device supports at least one biometric method.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker.isDeviceSupportBiometric]. */
     fun isDeviceSupportBiometric(): Boolean
 
-    /**
-     * Checks whether at least one biometric credential is enrolled.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker.isBiometricEnrolled]. */
     fun isBiometricEnrolled(): Boolean
 
-    /**
-     * Checks whether a device credential (PIN, pattern, or password) is enrolled.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker.isDeviceCredentialEnrolled]. */
     fun isDeviceCredentialEnrolled(): Boolean
 
-    /**
-     * Returns normalized capability status for the provided authentication [method].
-     *
-     * @param method authentication type to check:
-     * [MarkAuthenticatorMethod.BIOMETRIC] or [MarkAuthenticatorMethod.DEVICE_CREDENTIAL].
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker.checkAuthenticatorStatus]. */
     fun checkAuthenticatorStatus(method: MarkAuthenticatorMethod): MarkAuthenticationStatus
 
-    /**
-     * Returns normalized capability status for secure authentication (strong biometric).
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker.checkSecureAuthentication]. */
     fun checkSecureAuthentication(): MarkAuthenticationStatus
 
-    /**
-     * Returns `true` when [method] can authenticate right now.
-     *
-     * @param method authentication type to check immediately.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker.canAuthenticate]. */
     fun canAuthenticate(method: MarkAuthenticatorMethod): Boolean
 }

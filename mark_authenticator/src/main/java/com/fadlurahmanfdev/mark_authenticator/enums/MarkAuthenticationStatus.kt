@@ -1,11 +1,21 @@
 package com.fadlurahmanfdev.mark_authenticator.enums
 
 /**
- * Normalized authentication capability states.
+ * Normalized authentication capability states returned by
+ * [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker].
+ *
+ * Possible values:
+ * - [SUCCESS]
+ * - [NO_HARDWARE]
+ * - [UNAVAILABLE]
+ * - [NONE_ENROLLED]
+ * - [SECURITY_UPDATE_REQUIRED]
+ * - [UNKNOWN]
+ * - [UNSUPPORTED_OS_VERSION] (deprecated; not returned with library minSdk 24)
  */
 enum class MarkAuthenticationStatus {
     /**
-     * Authentication can be performed.
+     * Authentication can be performed right now.
      */
     SUCCESS,
 

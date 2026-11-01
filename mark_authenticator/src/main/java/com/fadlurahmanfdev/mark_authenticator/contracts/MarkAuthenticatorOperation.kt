@@ -4,13 +4,12 @@ import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.callback.WeakAuthenticationCallback
 
 /**
- * Public contract exposed by Mark Authenticator.
- *
- * It groups capability checks, prompt-based authentication, and secure cryptography helpers
- * (encrypt, decrypt, and signing).
+ * Operation contract for [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticator]
+ * weak biometric / device-credential prompts.
  */
 interface MarkAuthenticatorOperation {
-    fun authenticateDeviceCredential(
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticator.authenticateBiometric]. */
+    fun authenticateBiometric(
         activity: FragmentActivity,
         title: String,
         subTitle: String?,
@@ -20,7 +19,8 @@ interface MarkAuthenticatorOperation {
         callback: WeakAuthenticationCallback,
     )
 
-    fun authenticateBiometric(
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticator.authenticateDeviceCredential]. */
+    fun authenticateDeviceCredential(
         activity: FragmentActivity,
         title: String,
         subTitle: String?,
