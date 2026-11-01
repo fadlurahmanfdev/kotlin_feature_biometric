@@ -14,6 +14,7 @@ import com.fadlurahmanfdev.example.data.FeatureAction
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.ListExampleAdapter
 import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticator
+import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorSecretKey
 import com.fadlurahmanfdev.mark_authenticator.api.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.api.callback.SigningAuthenticationCallback
@@ -25,12 +26,13 @@ import com.fadlurahmanfdev.mark_authenticator.domain.enums.MarkAuthenticatorMeth
  * Sample activity used to simulate each supported Mark Authenticator flow.
  */
 class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
-    private var encodedEncryptedText: String? = null
-    private var encodedIvKey: String? = null
+    private var encrypted: ByteArray? = null
+    private var ivKey: ByteArray? = null
     private var encodedSignature: String? = null
     private val encryptionAlias = "sample_mark_authenticator_alias"
     private val plainText = "PASSW0RD"
     private lateinit var markAuthenticator: MarkAuthenticator
+    private lateinit var markAuthenticatorSecretKey: MarkAuthenticatorSecretKey
     private lateinit var resultTextView: TextView
     private val signingAlias = "sample_mark_authenticator_signing_alias"
     private val attestationChallenge = "attestation_challenge"
@@ -160,6 +162,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
         }
 
         markAuthenticator = MarkAuthenticator(this)
+        markAuthenticatorSecretKey = MarkAuthenticatorSecretKey.create()
         resultTextView = findViewById(R.id.tvResult)
 
         val recyclerView = findViewById<RecyclerView>(R.id.rv)
@@ -283,12 +286,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             }
 
             FeatureAction.GENERATE_SECRET_KEY -> {
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                    showResult("Device not supported to generate secret key")
-                    return
-                }
-
-                if (markAuthenticator.isKeyExist(alias = encryptionAlias)) {
+                if (markAuthenticatorSecretKey.isKeyExist(keyStoreAlias = encryptionAlias)) {
                     showResult("Generate secret key error: SECRET_KEY_ALREADY_EXIST (Secret key already exists for alias: $encryptionAlias)")
                     return
                 }
@@ -296,11 +294,11 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                 try {
                     val isSupportStrongBox = markAuthenticator.isSupportStrongBox()
 
-                    markAuthenticator.generateSecretKey(
-                        alias = encryptionAlias,
+                    markAuthenticatorSecretKey.generateSecretKey(
+                        keyStoreAlias = encryptionAlias,
                         attestationChallenge = attestationChallenge.toByteArray(),
                         invalidatedByBiometricEnrollment = true,
-                        isStrongBoxBacked = isSupportStrongBox,
+                        strongBoxBacked = isSupportStrongBox,
                         userAuthenticationRequired = true,
                     )
                     showResult("Secret key generated for alias: $encryptionAlias")
@@ -349,8 +347,8 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             FeatureAction.DELETE_KEY -> {
                 markAuthenticator.deleteSecretKey(encryptionAlias)
                 markAuthenticator.deleteKeyPair(signingAlias)
-                encodedEncryptedText = null
-                encodedIvKey = null
+                encrypted = null
+                ivKey = null
                 encodedSignature = null
                 showResult("Keys deleted for aliases: $encryptionAlias, $signingAlias")
             }
@@ -364,10 +362,10 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             }
 
             FeatureAction.ENCRYPT -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    markAuthenticator.encrypt(
+                try {
+                    markAuthenticatorSecretKey.encrypt(
                         activity = this,
-                        alias = encryptionAlias,
+                        keyStoreAlias = encryptionAlias,
                         title = "Encrypt",
                         subTitle = "Strong Biometric",
                         description = "Authenticate to encrypt sample text.",
@@ -377,11 +375,13 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                         callback = object : EncryptAuthenticationCallback {
                             override fun onSuccessAuthenticate(
                                 cryptoObject: BiometricPrompt.CryptoObject,
-                                encodedEncryptedText: String,
-                                encodedIVKey: String
+                                encrypted: ByteArray,
+                                ivKey: ByteArray
                             ) {
-                                this@SelectionFeature.encodedEncryptedText = encodedEncryptedText
-                                encodedIvKey = encodedIVKey
+                                this@SelectionFeature.encrypted = encrypted
+                                val encodedEncryptedText = Base64.encodeToString(encrypted, Base64.NO_WRAP)
+                                this@SelectionFeature.ivKey = ivKey
+                                val encodedIvKey = Base64.encodeToString(ivKey, Base64.NO_WRAP)
                                 showResult(
                                     "Encryption success.\n" +
                                             "Encrypted: $encodedEncryptedText\n" +
@@ -402,26 +402,27 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                             }
                         },
                     )
-                } else {
-                    showResult("Device not supported to perform encrypt authentication")
+                } catch (e : Throwable) {
+                    showResult("Device not supported to perform encrypt authentication: ${e.message}")
                 }
+
             }
 
             FeatureAction.DECRYPT -> {
-                val localEncodedEncryptedText = encodedEncryptedText
-                val localEncodedIvKey = encodedIvKey
-                if (localEncodedEncryptedText.isNullOrBlank() || localEncodedIvKey.isNullOrBlank()) {
+                val localEncryptedData = encrypted
+                val localIVKey = ivKey
+                if (localEncryptedData == null || localIVKey == null) {
                     showResult("No encrypted payload found. Run Encrypt first.")
                     return
                 }
 
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-                    markAuthenticator.decrypt(
+                    markAuthenticatorSecretKey.decrypt(
                         activity = this,
-                        alias = encryptionAlias,
-                        encodedIVKey = localEncodedIvKey,
+                        keyStoreAlias = encryptionAlias,
+                        ivKey = localIVKey,
                         title = "Decrypt",
-                        encodedEncryptedText = localEncodedEncryptedText,
+                        encrypted = localEncryptedData,
                         subTitle = "Strong Biometric",
                         description = "Authenticate to decrypt sample text.",
                         negativeText = "Cancel",

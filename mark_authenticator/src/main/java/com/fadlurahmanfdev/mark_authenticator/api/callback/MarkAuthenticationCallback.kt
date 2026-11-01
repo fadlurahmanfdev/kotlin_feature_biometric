@@ -48,8 +48,8 @@ interface EncryptAuthenticationCallback : MarkAuthenticationCallback {
      */
     fun onSuccessAuthenticate(
         cryptoObject: BiometricPrompt.CryptoObject,
-        encodedEncryptedText: String,
-        encodedIVKey: String
+        encrypted: ByteArray,
+        ivKey: ByteArray
     )
 }
 
