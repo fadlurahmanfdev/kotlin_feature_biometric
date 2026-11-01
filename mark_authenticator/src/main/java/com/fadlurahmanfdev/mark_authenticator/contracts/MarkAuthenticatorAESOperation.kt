@@ -8,23 +8,15 @@ import java.security.cert.Certificate
 import javax.crypto.SecretKey
 
 /**
- * Public contract exposed by Mark Authenticator.
+ * Operation contract for [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES].
  *
- * It groups capability checks, prompt-based authentication, and secure cryptography helpers
- * (encrypt, decrypt, and signing).
+ * Prefer the API class for app code. Method order: key lifecycle → crypto → certificates → hardware.
  */
 interface MarkAuthenticatorAESOperation {
-    /**
-     * Generates a new Android KeyStore secret key for [alias].
-     *
-     * @param alias key identifier in Android KeyStore, for example `login_aes_key`.
-     * @param invalidatedByBiometricEnrollment if `true`, biometric enrollment changes invalidate key.
-     * @param isStrongBoxBacked when `true`, requests StrongBox-backed key storage.
-     * @param userAuthenticationRequired when `true`, key usage requires user authentication.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.generateKey]. */
     fun generateKey(
         keyStoreAlias: String,
-        keySize : Int = 256,
+        keySize: Int = 256,
         attestationChallenge: ByteArray? = null,
         invalidatedByBiometricEnrollment: Boolean = true,
         strongBoxBacked: Boolean,
@@ -32,30 +24,16 @@ interface MarkAuthenticatorAESOperation {
         keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit = {},
     ): SecretKey
 
-    /**
-     * Returns `true` if secret key already exists for [alias].
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.isKeyExist]. */
     fun isKeyExist(keyStoreAlias: String): Boolean
 
-    /**
-     * Deletes key stored under [alias]. This is a no-op when key does not exist.
-     *
-     * Use this for encryption/decryption key aliases.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.deleteKey]. */
     fun deleteKey(keyStoreAlias: String)
 
-    /**
-     * Detects whether enrollment changes invalidated an AES secret key.
-     *
-     * @param alias alias previously used in [generateKey].
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.isBiometricChanged]. */
     fun isBiometricChanged(keyStoreAlias: String): Boolean
 
-    /**
-     * Authenticates using strong biometric and prepares cipher for encryption.
-     *
-     * This overload manages key and cipher internally.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.encrypt]. */
     fun encrypt(
         activity: FragmentActivity,
         keyStoreAlias: String,
@@ -68,11 +46,7 @@ interface MarkAuthenticatorAESOperation {
         text: String,
     )
 
-    /**
-     * Authenticates using strong biometric and prepares cipher for decryption.
-     *
-     * This overload manages key and cipher internally.
-     */
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.decrypt]. */
     fun decrypt(
         activity: FragmentActivity,
         keyStoreAlias: String,
@@ -86,15 +60,15 @@ interface MarkAuthenticatorAESOperation {
         callback: DecryptAuthenticationCallback,
     )
 
-    /**
-     * Returns whether the current device supports StrongBox.
-     *
-     * You can use this result for your own hardware capability telemetry.
-     */
-    fun isSupportStrongBox(): Boolean
-
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.getCertificate]. */
     fun getCertificate(keyStoreAlias: String): Certificate
+
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.getCertificateChain]. */
     fun getCertificateChain(keyStoreAlias: String): Array<Certificate>
 
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.getCertificateAlias]. */
     fun getCertificateAlias(certificate: Certificate): String
+
+    /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.isSupportStrongBox]. */
+    fun isSupportStrongBox(): Boolean
 }
