@@ -83,14 +83,14 @@ class MarkAuthenticatorInternalTest {
     }
 
     @Test
-    fun `isDeviceCredentialEnrolled should be false below api 23`() {
+    fun `isDeviceCredentialEnrolled should follow device secure state`() {
         val capability = FakeDeviceCapabilityDataSource(
-            sdkInt = Build.VERSION_CODES.LOLLIPOP,
+            sdkInt = Build.VERSION_CODES.N,
             deviceSecure = true,
         )
         val sut = createSut(capability = capability)
 
-        assertFalse(sut.isDeviceCredentialEnrolled())
+        assertTrue(sut.isDeviceCredentialEnrolled())
     }
 
     @Test

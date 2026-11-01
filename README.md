@@ -142,8 +142,10 @@ Possible return values:
 - `UNAVAILABLE`
 - `NONE_ENROLLED`
 - `SECURITY_UPDATE_REQUIRED`
-- `UNSUPPORTED_OS_VERSION`
 - `UNKNOWN`
+
+Deprecated (kept for compatibility, not returned with minSdk 24):
+- `UNSUPPORTED_OS_VERSION`
 
 What to fill:
 - `method`: one of:
