@@ -420,7 +420,7 @@ internal class MarkAuthenticatorInternal(
                                 )
                             )
                         val encodedIv = base64DataSource.encode(resultCipher.iv)
-                        callback.onSuccessAuthenticate(cryptoObject, encryptedText, encodedIv)
+//                        callback.onSuccessAuthenticate(cryptoObject, encryptedText, encodedIv)
                     }
 
                     override fun onAuthenticationFailed() {

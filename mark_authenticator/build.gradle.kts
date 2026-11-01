@@ -44,6 +44,8 @@ dependencies {
     androidTestImplementation(libs.androidx.espresso.core)
 
     api(libs.androidx.biometric)
+
+    implementation("com.fadlurahmanfdev:crypto_vault:3.0.0")
 }
 
 mavenPublishing {
