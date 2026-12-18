@@ -5,7 +5,6 @@ import android.util.Base64
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.biometric.BiometricPrompt
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -175,7 +174,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
         }
 
         markAuthenticator = MarkAuthenticator.create(this)
-        markAuthenticatorAES = MarkAuthenticatorAES.create()
+        markAuthenticatorAES = MarkAuthenticatorAES.create(this)
         markAuthenticatorEC = MarkAuthenticatorEC.create(this)
         markAuthenticatorChecker = MarkAuthenticatorChecker.create(this)
         resultTextView = findViewById(R.id.tvResult)
@@ -303,10 +302,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
 
                     markAuthenticatorAES.generateKey(
                         keyStoreAlias = encryptionAlias,
-                        attestationChallenge = attestationChallenge.toByteArray(),
-                        invalidatedByBiometricEnrollment = true,
                         strongBoxBacked = isSupportStrongBox,
-                        userAuthenticationRequired = true,
                     )
                     showResult("Secret key generated for alias: $encryptionAlias")
                 } catch (exception: MarkAuthenticatorException) {
@@ -325,17 +321,14 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                 try {
                     val isSupportStrongBox = markAuthenticator.isSupportStrongBox()
 
-                    val keyPair = markAuthenticatorEC.generateKey(
+                    val publicKey = markAuthenticatorEC.generateKey(
                         keyStoreAlias = signingAlias,
-                        attestationChallenge = attestationChallenge.toByteArray(),
-                        invalidatedByBiometricEnrollment = true,
                         strongBoxBacked = isSupportStrongBox,
-                        userAuthenticationRequired = true,
                     )
 
                     showResult(
                         "Key pair generated.\n" +
-                                "Public key: ${Base64.encodeToString(keyPair.public.encoded, Base64.NO_WRAP)}",
+                                "Public key: ${Base64.encodeToString(publicKey, Base64.NO_WRAP)}",
                     )
                 } catch (exception: MarkAuthenticatorException) {
                     showResult("Generate key pair error: ${exception.code} (${exception.message})")
@@ -358,8 +351,7 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             FeatureAction.LOAD_KEY_PAIR_CERTIFICATE_CHAIN -> {
                 val certificateChains = markAuthenticatorEC.getCertificateChain(signingAlias)
                 certificateChains.forEachIndexed { index, certificate ->
-                    println("Certificate $index, ${Base64.encodeToString(certificate.encoded, Base64.NO_WRAP)}")
-                    println("Certificate $index, ${certificate.type}")
+                    println("Certificate $index, ${Base64.encodeToString(certificate, Base64.NO_WRAP)}")
                 }
             }
 
@@ -376,7 +368,6 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                         text = plainText,
                         callback = object : EncryptAuthenticationCallback {
                             override fun onSuccessAuthenticate(
-                                cryptoObject: BiometricPrompt.CryptoObject,
                                 encryptedBytes: ByteArray,
                                 ivKeyBytes: ByteArray
                             ) {
@@ -434,7 +425,6 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                     confirmationRequired = false,
                     callback = object : DecryptAuthenticationCallback {
                         override fun onSuccessAuthenticate(
-                            cryptoObject: BiometricPrompt.CryptoObject,
                             plainText: String
                         ) {
                             showResult("Decryption success. Plain text: $plainText")
@@ -467,7 +457,6 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                     confirmationRequired = true,
                     callback = object : SigningAuthenticationCallback {
                         override fun onSuccessAuthenticate(
-                            cryptoObject: BiometricPrompt.CryptoObject,
                             signatureBytes: ByteArray
                         ) {
                             this@SelectionFeature.signatureBytes = signatureBytes

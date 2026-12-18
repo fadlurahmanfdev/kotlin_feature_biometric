@@ -1,11 +1,8 @@
 package com.fadlurahmanfdev.mark_authenticator.contracts
 
-import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.callback.SigningAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.callback.VerifySigningAuthenticationCallback
-import java.security.KeyPair
-import java.security.cert.Certificate
 
 /**
  * Operation contract for [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC].
@@ -16,14 +13,9 @@ interface MarkAuthenticatorECOperation {
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC.generateKey]. */
     fun generateKey(
         keyStoreAlias: String,
-        attestationChallenge: ByteArray?,
-        invalidatedByBiometricEnrollment: Boolean,
         strongBoxBacked: Boolean = false,
-        userAuthenticationParametersTimeout: Int?,
-        userAuthenticationParametersType: Int?,
-        userAuthenticationRequired: Boolean,
-        keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit = {},
-    ): KeyPair
+        userAuthenticationValiditySeconds: Int = 30,
+    ): ByteArray
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC.isKeyExist]. */
     fun isKeyExist(keyStoreAlias: String): Boolean
@@ -62,11 +54,11 @@ interface MarkAuthenticatorECOperation {
     )
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC.getCertificate]. */
-    fun getCertificate(keyStoreAlias: String): Certificate
+    fun getCertificate(keyStoreAlias: String): ByteArray
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC.getCertificateChain]. */
-    fun getCertificateChain(keyStoreAlias: String): Array<Certificate>
+    fun getCertificateChain(keyStoreAlias: String): List<ByteArray>
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC.getCertificateAlias]. */
-    fun getCertificateAlias(certificate: Certificate): String
+    fun getCertificateAlias(certificate: ByteArray): String?
 }

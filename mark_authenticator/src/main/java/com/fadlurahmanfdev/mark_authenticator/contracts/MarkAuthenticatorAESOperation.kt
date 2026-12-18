@@ -1,12 +1,9 @@
 package com.fadlurahmanfdev.mark_authenticator.contracts
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.callback.EncryptAuthenticationCallback
-import java.security.cert.Certificate
-import javax.crypto.SecretKey
 
 /**
  * Operation contract for [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES].
@@ -18,12 +15,9 @@ interface MarkAuthenticatorAESOperation {
     fun generateKey(
         keyStoreAlias: String,
         keySize: Int = 256,
-        attestationChallenge: ByteArray? = null,
-        invalidatedByBiometricEnrollment: Boolean = true,
-        strongBoxBacked: Boolean,
-        userAuthenticationRequired: Boolean = true,
-        keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit = {},
-    ): SecretKey
+        strongBoxBacked: Boolean = false,
+        userAuthenticationValiditySeconds: Int = 30,
+    )
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.isKeyExist]. */
     fun isKeyExist(keyStoreAlias: String): Boolean
@@ -62,11 +56,11 @@ interface MarkAuthenticatorAESOperation {
     )
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.getCertificate]. */
-    fun getCertificate(keyStoreAlias: String): Certificate
+    fun getCertificate(keyStoreAlias: String): ByteArray
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.getCertificateChain]. */
-    fun getCertificateChain(keyStoreAlias: String): Array<Certificate>
+    fun getCertificateChain(keyStoreAlias: String): List<ByteArray>
 
     /** See [com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES.getCertificateAlias]. */
-    fun getCertificateAlias(certificate: Certificate): String
+    fun getCertificateAlias(certificate: ByteArray): String?
 }

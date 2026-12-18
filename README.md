@@ -26,7 +26,7 @@ dependencies {
 ```kotlin
 val checker = MarkAuthenticatorChecker.create(context)
 val authenticator = MarkAuthenticator.create(context)
-val aes = MarkAuthenticatorAES.create()
+val aes = MarkAuthenticatorAES.create(context)
 val ec = MarkAuthenticatorEC.create(context)
 ```
 
@@ -239,11 +239,9 @@ val strongBox = authenticator.isSupportStrongBox()
 Creates AES KeyStore secret key.
 
 **Possible values (selected params):**
-- `keySize`: typically `128` / `192` / `256` (default `256`)
-- `attestationChallenge`: `ByteArray?` (`null` = no attestation)
-- `invalidatedByBiometricEnrollment`: `true` / `false`
+- `keySize`: `128` / `256` (default `256`)
 - `strongBoxBacked`: `true` / `false`
-- `userAuthenticationRequired`: `true` / `false`
+- `userAuthenticationValiditySeconds`: `> 0` (default `30`). After a successful biometric prompt the key can be used for that many seconds. Per-use `CryptoObject` binding is not supported (crypto_vault 3.x).
 
 **Related:** `isKeyExist()`, `encrypt()`, `decrypt()`, `deleteKey()`, `isSupportStrongBox()`
 
@@ -251,9 +249,8 @@ Creates AES KeyStore secret key.
 if (!aes.isKeyExist("login_aes_key")) {
     aes.generateKey(
         keyStoreAlias = "login_aes_key",
-        invalidatedByBiometricEnrollment = true,
         strongBoxBacked = authenticator.isSupportStrongBox(),
-        userAuthenticationRequired = true,
+        userAuthenticationValiditySeconds = 30,
     )
 }
 ```
@@ -314,7 +311,6 @@ aes.encrypt(
     text = "PASSW0RD",
     callback = object : EncryptAuthenticationCallback {
         override fun onSuccessAuthenticate(
-            cryptoObject: BiometricPrompt.CryptoObject,
             encryptedBytes: ByteArray,
             ivKeyBytes: ByteArray,
         ) {
@@ -346,7 +342,6 @@ aes.decrypt(
     confirmationRequired = false,
     callback = object : DecryptAuthenticationCallback {
         override fun onSuccessAuthenticate(
-            cryptoObject: BiometricPrompt.CryptoObject,
             plainText: String,
         ) {}
         override fun onFailedAuthenticate() {}
@@ -359,7 +354,7 @@ aes.decrypt(
 
 #### `getCertificate(alias)` / `getCertificateChain(alias)` / `getCertificateAlias(certificate)`
 
-Read attestation/certificate material for an existing AES key alias.
+Read certificate material (DER `ByteArray` / `List<ByteArray>`) for an existing key alias. `getCertificateAlias` returns `String?`.
 
 **Related:** `generateKey()`
 
@@ -390,12 +385,10 @@ val strongBox = aes.isSupportStrongBox()
 Creates EC key pair for signing (`PURPOSE_SIGN`).
 
 **Possible values (selected params):**
-- `attestationChallenge`: `ByteArray?`
-- `invalidatedByBiometricEnrollment`: `true` / `false`
 - `strongBoxBacked`: `true` / `false`
-- `userAuthenticationParametersTimeout`: `null` / `0` / `> 0` seconds (API 30+)
-- `userAuthenticationParametersType`: `null` or Android auth bitmask (e.g. `KeyProperties.AUTH_BIOMETRIC_STRONG`)
-- `userAuthenticationRequired`: `true` / `false`
+- `userAuthenticationValiditySeconds`: `> 0` (default `30`), see AES above
+
+**Returns:** public key as X.509 DER `ByteArray`
 
 **Throws:** `MarkAuthenticatorException` with `KEY_PAIR_ALREADY_EXIST` when alias exists
 
@@ -403,14 +396,12 @@ Creates EC key pair for signing (`PURPOSE_SIGN`).
 
 ```kotlin
 if (!ec.isKeyExist("tx_signing_key")) {
-    val keyPair = ec.generateKey(
+    val publicKey = ec.generateKey(
         keyStoreAlias = "tx_signing_key",
-        attestationChallenge = null,
-        invalidatedByBiometricEnrollment = true,
         strongBoxBacked = authenticator.isSupportStrongBox(),
-        userAuthenticationRequired = true,
+        userAuthenticationValiditySeconds = 30,
     )
-    // share keyPair.public with backend if needed
+    // share publicKey with backend if needed
 }
 ```
 
@@ -466,7 +457,6 @@ ec.signing(
     confirmationRequired = true,
     callback = object : SigningAuthenticationCallback {
         override fun onSuccessAuthenticate(
-            cryptoObject: BiometricPrompt.CryptoObject,
             signatureBytes: ByteArray,
         ) {
             // send signatureBytes to backend, or keep for verify()
