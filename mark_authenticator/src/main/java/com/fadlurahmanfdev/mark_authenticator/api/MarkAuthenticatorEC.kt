@@ -1,16 +1,12 @@
 package com.fadlurahmanfdev.mark_authenticator.api
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.callback.SigningAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.callback.VerifySigningAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorECOperation
 import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorECOperation
-import java.security.KeyPair
-import java.security.cert.Certificate
 
 /**
  * EC (elliptic-curve) signing/verify entry point backed by Android KeyStore.
@@ -48,27 +44,16 @@ class MarkAuthenticatorEC internal constructor(
 
 
     /**
-     * Generates an EC key pair in Android KeyStore for signing ([KeyProperties.PURPOSE_SIGN]).
-     *
-     * Possible [attestationChallenge] values:
-     * - non-null bytes — request attestation
-     * - `null` — no attestation challenge
-     *
-     * Possible [invalidatedByBiometricEnrollment] values: `true` / `false`.
+     * Generates an EC key pair in Android KeyStore for signing.
      *
      * Possible [strongBoxBacked] values: `true` / `false`
-     * (prefer [MarkAuthenticator.isSupportStrongBox] / AES helper).
+     * (prefer [MarkAuthenticator.isSupportStrongBox]).
      *
-     * Possible [userAuthenticationParametersTimeout] values (API 30+):
-     * - `null` — library/platform default behavior
-     * - `0` — authenticate for every private-key use
-     * - `> 0` — reuse auth for that many seconds
+     * Possible [userAuthenticationValiditySeconds] values: `> 0`. After a successful biometric prompt the
+     * key stays usable for that many seconds, so keep it short. Per-use authentication via
+     * `BiometricPrompt.CryptoObject` is not supported by crypto_vault 3.x.
      *
-     * Possible [userAuthenticationParametersType] values (API 30+):
-     * - `null` — library default (typically [KeyProperties.AUTH_BIOMETRIC_STRONG])
-     * - Android auth bitmask such as [KeyProperties.AUTH_BIOMETRIC_STRONG]
-     *
-     * Possible [userAuthenticationRequired] values: `true` / `false`.
+     * Returns the public key as X.509 DER bytes.
      *
      * Throws [MarkAuthenticatorException] with code `KEY_PAIR_ALREADY_EXIST` when alias exists.
      *
@@ -77,22 +62,12 @@ class MarkAuthenticatorEC internal constructor(
      */
     fun generateKey(
         keyStoreAlias: String,
-        attestationChallenge: ByteArray?,
-        invalidatedByBiometricEnrollment: Boolean,
         strongBoxBacked: Boolean = false,
-        userAuthenticationParametersTimeout: Int? = null,
-        userAuthenticationParametersType: Int? = null,
-        userAuthenticationRequired: Boolean,
-        keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit = {},
-    ): KeyPair = operation.generateKey(
+        userAuthenticationValiditySeconds: Int = 30,
+    ): ByteArray = operation.generateKey(
         keyStoreAlias = keyStoreAlias,
-        attestationChallenge = attestationChallenge,
-        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
         strongBoxBacked = strongBoxBacked,
-        userAuthenticationParametersTimeout = userAuthenticationParametersTimeout,
-        userAuthenticationParametersType = userAuthenticationParametersType,
-        userAuthenticationRequired = userAuthenticationRequired,
-        keyGenParameterSpecBuilder = keyGenParameterSpecBuilder,
+        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
     )
 
     /**
@@ -224,14 +199,14 @@ class MarkAuthenticatorEC internal constructor(
      *
      * Related: [generateKey], [getCertificateChain], [getCertificateAlias]
      */
-    fun getCertificate(keyStoreAlias: String): Certificate = operation.getCertificate(keyStoreAlias)
+    fun getCertificate(keyStoreAlias: String): ByteArray = operation.getCertificate(keyStoreAlias)
 
     /**
      * Returns the certificate chain associated with [keyStoreAlias].
      *
      * Related: [generateKey], [getCertificate], [getCertificateAlias]
      */
-    fun getCertificateChain(keyStoreAlias: String): Array<Certificate> =
+    fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
         operation.getCertificateChain(keyStoreAlias)
 
     /**
@@ -239,7 +214,7 @@ class MarkAuthenticatorEC internal constructor(
      *
      * Related: [getCertificate], [getCertificateChain]
      */
-    fun getCertificateAlias(certificate: Certificate): String =
+    fun getCertificateAlias(certificate: ByteArray): String? =
         operation.getCertificateAlias(certificate)
 
 }

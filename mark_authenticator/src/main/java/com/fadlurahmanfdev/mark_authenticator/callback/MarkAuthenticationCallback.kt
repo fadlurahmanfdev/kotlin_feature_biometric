@@ -1,6 +1,5 @@
 package com.fadlurahmanfdev.mark_authenticator.callback
 
-import androidx.biometric.BiometricPrompt
 import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
 
 /**
@@ -62,12 +61,10 @@ interface EncryptAuthenticationCallback : MarkAuthenticationCallback {
     /**
      * Called when strong biometric succeeds and encryption completed.
      *
-     * @param cryptoObject platform crypto object from biometric result.
      * @param encryptedBytes raw ciphertext bytes (persist for decrypt).
      * @param ivKeyBytes raw IV bytes required by [DecryptAuthenticationCallback] / decrypt.
      */
     fun onSuccessAuthenticate(
-        cryptoObject: BiometricPrompt.CryptoObject,
         encryptedBytes: ByteArray,
         ivKeyBytes: ByteArray,
     )
@@ -85,11 +82,9 @@ interface DecryptAuthenticationCallback : MarkAuthenticationCallback {
     /**
      * Called when strong biometric succeeds and decryption completed.
      *
-     * @param cryptoObject platform crypto object from biometric result.
      * @param plainText decrypted UTF-8 text.
      */
     fun onSuccessAuthenticate(
-        cryptoObject: BiometricPrompt.CryptoObject,
         plainText: String,
     )
 }
@@ -106,11 +101,9 @@ interface SigningAuthenticationCallback : MarkAuthenticationCallback {
     /**
      * Called when strong biometric succeeds and signing completed.
      *
-     * @param cryptoObject platform crypto object from biometric result.
      * @param signatureBytes raw ECDSA signature bytes (encode for transport if needed).
      */
     fun onSuccessAuthenticate(
-        cryptoObject: BiometricPrompt.CryptoObject,
         signatureBytes: ByteArray,
     )
 }

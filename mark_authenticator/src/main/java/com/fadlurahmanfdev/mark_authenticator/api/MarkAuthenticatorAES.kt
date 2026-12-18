@@ -1,15 +1,12 @@
 package com.fadlurahmanfdev.mark_authenticator.api
 
 import android.content.Context
-import android.security.keystore.KeyGenParameterSpec
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.mark_authenticator.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.mark_authenticator.contracts.MarkAuthenticatorAESOperation
 import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.mark_authenticator.internal.DefaultMarkAuthenticatorAESOperation
-import java.security.cert.Certificate
-import javax.crypto.SecretKey
 
 /**
  * AES encrypt/decrypt entry point backed by Android KeyStore + strong biometric.
@@ -37,9 +34,9 @@ class MarkAuthenticatorAES internal constructor(
         /**
          * Creates a [MarkAuthenticatorAES] instance.
          */
-        fun create(): MarkAuthenticatorAES {
+        fun create(context: Context): MarkAuthenticatorAES {
             return MarkAuthenticatorAES(
-                operation = DefaultMarkAuthenticatorAESOperation.create(),
+                operation = DefaultMarkAuthenticatorAESOperation.create(context),
             )
         }
     }
@@ -48,45 +45,30 @@ class MarkAuthenticatorAES internal constructor(
     /**
      * Generates a new AES secret key in Android KeyStore for [keyStoreAlias].
      *
-     * Possible [keySize] values: typically `128`, `192`, or `256` (default `256`).
-     *
-     * Possible [attestationChallenge] values:
-     * - non-null bytes — request key attestation with that challenge
-     * - `null` — no attestation challenge
-     *
-     * Possible [invalidatedByBiometricEnrollment] values:
-     * - `true` — enrollment changes permanently invalidate the key
-     * - `false` — key survives biometric enrollment changes
+     * Possible [keySize] values: `128` or `256` (default `256`).
      *
      * Possible [strongBoxBacked] values:
      * - `true` — request StrongBox (use [isSupportStrongBox] first)
      * - `false` — standard KeyStore/TEE
      *
-     * Possible [userAuthenticationRequired] values:
-     * - `true` — encrypt/decrypt requires user authentication (recommended)
-     * - `false` — key usable without biometric/credential gate
+     * Possible [userAuthenticationValiditySeconds] values: `> 0`. After a successful biometric prompt the
+     * key stays usable for that many seconds, so keep it short. Per-use authentication via
+     * `BiometricPrompt.CryptoObject` is not supported by crypto_vault 3.x.
      *
-     * Throws [MarkAuthenticatorException] when generation fails (for example alias already exists
-     * depending on underlying KeyStore behavior).
+     * Throws [MarkAuthenticatorException] when generation fails (for example `SECRET_KEY_ALREADY_EXIST`).
      *
      * Related: [isKeyExist], [encrypt], [decrypt], [deleteKey], [isBiometricChanged], [isSupportStrongBox]
      */
     fun generateKey(
         keyStoreAlias: String,
         keySize: Int = 256,
-        attestationChallenge: ByteArray? = null,
-        invalidatedByBiometricEnrollment: Boolean = true,
-        strongBoxBacked: Boolean,
-        userAuthenticationRequired: Boolean = true,
-        keyGenParameterSpecBuilder: KeyGenParameterSpec.Builder.() -> Unit = {},
-    ): SecretKey = operation.generateKey(
+        strongBoxBacked: Boolean = false,
+        userAuthenticationValiditySeconds: Int = 30,
+    ) = operation.generateKey(
         keyStoreAlias = keyStoreAlias,
         keySize = keySize,
-        attestationChallenge = attestationChallenge,
-        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
         strongBoxBacked = strongBoxBacked,
-        userAuthenticationRequired = userAuthenticationRequired,
-        keyGenParameterSpecBuilder = keyGenParameterSpecBuilder,
+        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
     )
 
     /**
@@ -221,14 +203,14 @@ class MarkAuthenticatorAES internal constructor(
      *
      * Related: [generateKey], [getCertificateChain], [getCertificateAlias]
      */
-    fun getCertificate(alias: String): Certificate = operation.getCertificate(alias)
+    fun getCertificate(alias: String): ByteArray = operation.getCertificate(alias)
 
     /**
      * Returns the certificate chain associated with [alias] in Android KeyStore.
      *
      * Related: [generateKey], [getCertificate], [getCertificateAlias]
      */
-    fun getCertificateChain(alias: String): Array<Certificate> =
+    fun getCertificateChain(alias: String): List<ByteArray> =
         operation.getCertificateChain(alias)
 
     /**
@@ -236,6 +218,6 @@ class MarkAuthenticatorAES internal constructor(
      *
      * Related: [getCertificate], [getCertificateChain]
      */
-    fun getCertificateAlias(certificate: Certificate): String =
+    fun getCertificateAlias(certificate: ByteArray): String? =
         operation.getCertificateAlias(certificate)
 }

@@ -45,12 +45,12 @@ dependencies {
 
     api(libs.androidx.biometric)
 
-    implementation("com.fadlurahmanfdev:crypto_vault:3.0.0")
+    implementation("com.fadlurahmanfdev:crypto_vault:3.1.0")
 }
 
 mavenPublishing {
     publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
-//    signAllPublications()
+    signAllPublications()
 
     coordinates("com.fadlurahmanfdev", "mark_authenticator", "0.0.1-local")
 
