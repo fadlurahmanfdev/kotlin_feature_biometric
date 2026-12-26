@@ -4,15 +4,6 @@ package com.fadlurahmanfdev.markauthenticator.internal.constant
  * Error codes returned by [com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException].
  */
 internal object ErrorConstant {
-    /** Authentication succeeded but platform callback did not return crypto object. */
-    const val CRYPTO_OBJECT_MISSING = "CRYPTO_OBJECT_MISSING"
-
-    /** Authentication succeeded but crypto object did not contain signature. */
-    const val CRYPTO_OBJECT_SIGNATURE_MISSING = "CRYPTO_OBJECT_SIGNATURE_MISSING"
-
-    /** Authentication succeeded but platform callback did not return cipher. */
-    const val CIPHER_MISSING = "CIPHER_MISSING"
-
     /** Signing key pair for requested alias is not found. */
     const val KEY_PAIR_MISSING = "KEY_PAIR_MISSING"
 
@@ -33,12 +24,6 @@ internal object ErrorConstant {
 
     /** Failed to delete secret key from Android KeyStore. */
     const val UNABLE_TO_DELETE_SECRET_KEY = "UNABLE_TO_DELETE_SECRET_KEY"
-
-    /** Failed to delete signing key pair from Android KeyStore. */
-    const val UNABLE_TO_DELETE_KEY_PAIR = "UNABLE_TO_DELETE_KEY_PAIR"
-
-    /** Failed while checking biometric enrollment changes for key alias. */
-    const val UNABLE_TO_DETECT_BIOMETRIC_CHANGE = "UNABLE_TO_DETECT_BIOMETRIC_CHANGE"
 
     /** Decryption failed because ciphertext or IV does not match. */
     const val BAD_PADDING = "BAD_PADDING"

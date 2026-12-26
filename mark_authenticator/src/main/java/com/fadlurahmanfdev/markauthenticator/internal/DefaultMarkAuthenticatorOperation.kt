@@ -7,13 +7,11 @@ import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.markauthenticator.callback.MarkAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.callback.WeakAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorOperation
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticationStatus
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticatorMethod
-import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.capability.AndroidDeviceCapabilityDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.capability.DeviceCapabilityDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
@@ -101,27 +99,6 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
                         dispatchAuthenticationError(errorCode, errString, callback)
                     }
                 },
-            ),
-        )
-    }
-
-    private fun dispatchAuthenticationError(
-        errorCode: Int,
-        errString: CharSequence,
-        callback: MarkAuthenticationCallback,
-    ) {
-        if (errorCode == BiometricPrompt.ERROR_USER_CANCELED ||
-            errorCode == BiometricPrompt.ERROR_NEGATIVE_BUTTON ||
-            errorCode == BiometricPrompt.ERROR_CANCELED
-        ) {
-            callback.onCanceled()
-            return
-        }
-
-        callback.onErrorAuthenticate(
-            MarkAuthenticatorException(
-                code = errorCode.toString(),
-                message = errString.toString(),
             ),
         )
     }

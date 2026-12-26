@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">Mark Authenticator Sample</string>
-    <string name="title_example_app">Example App</string>
     <string name="log">Log</string>
     <string name="back">Back</string>
     <string name="close">Close</string>

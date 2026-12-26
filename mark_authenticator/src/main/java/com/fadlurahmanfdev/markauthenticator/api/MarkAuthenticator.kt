@@ -195,7 +195,6 @@ class MarkAuthenticator internal constructor(
      * - [MarkAuthenticationStatus.NONE_ENROLLED]
      * - [MarkAuthenticationStatus.SECURITY_UPDATE_REQUIRED]
      * - [MarkAuthenticationStatus.UNKNOWN]
-     * - [MarkAuthenticationStatus.UNSUPPORTED_OS_VERSION] (deprecated; not returned with minSdk 24)
      *
      * Related: [canAuthenticate], [checkSecureAuthentication], [isBiometricEnrolled], [isDeviceCredentialEnrolled]
      */
