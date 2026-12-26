@@ -17,12 +17,14 @@ import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorMessageConst
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
+/** Implements [MarkAuthenticatorRSAPSS] with crypto_vault and the biometric prompt. */
 internal class DefaultMarkAuthenticatorRSAPSSOperation(
     private val rsaPss: CryptoVaultRSAPSSAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorRSAPSSOperation {
 
     companion object {
+        /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorRSAPSSOperation =
             DefaultMarkAuthenticatorRSAPSSOperation(
                 rsaPss = CryptoVaultRSAPSSAndroidKeyStore.create(),
@@ -96,6 +98,7 @@ internal class DefaultMarkAuthenticatorRSAPSSOperation(
             rsaPss.initSign(keyStoreAlias, ByteArray(0))
         }
 
+    /** Maps the public options to crypto_vault key options. */
     private fun options(
         userAuthenticationValiditySeconds: Int,
         allowDeviceCredential: Boolean,
@@ -123,6 +126,7 @@ internal class DefaultMarkAuthenticatorRSAPSSOperation(
             attestationChallenge = attestationChallenge,
         )
 
+    /** Runs key generation and maps a taken alias to `KEY_PAIR_ALREADY_EXIST`. */
     private fun generate(keyStoreAlias: String, block: () -> ByteArray): ByteArray =
         try {
             block()
@@ -137,6 +141,7 @@ internal class DefaultMarkAuthenticatorRSAPSSOperation(
             throw e.toMarkAuthenticatorException(ErrorConstant.KEY_PAIR_MISSING)
         }
 
+    /** Runs [block] and turns a vault error into this library's exception. */
     private fun <T> read(block: () -> T): T =
         try {
             block()

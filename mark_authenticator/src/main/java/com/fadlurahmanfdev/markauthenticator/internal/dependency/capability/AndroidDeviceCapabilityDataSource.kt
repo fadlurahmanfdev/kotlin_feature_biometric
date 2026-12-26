@@ -7,6 +7,7 @@ import android.hardware.fingerprint.FingerprintManager
 import android.os.Build
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyStoreManager
 
+/** [DeviceCapabilityDataSource] backed by the Android system services. */
 internal class AndroidDeviceCapabilityDataSource(
     private val context: Context,
 ) : DeviceCapabilityDataSource {

@@ -21,6 +21,7 @@ class SelectionFeature : FeatureListActivity() {
         group("RSA PSS", "RSA signing examples.", R.drawable.ic_edit, RsaPssFeatureActivity::class.java),
     )
 
+    /** A row that opens another screen. */
     private fun group(title: String, description: String, icon: Int, activity: Class<out FeatureListActivity>) =
         FeatureModel(title, description, icon, hasSubFeature = true) { startActivity(Intent(this, activity)) }
 }

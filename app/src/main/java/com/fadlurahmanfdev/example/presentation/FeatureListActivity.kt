@@ -63,6 +63,7 @@ abstract class FeatureListActivity : AppCompatActivity() {
         super.onDestroy()
     }
 
+    /** Opens the bottom sheet with the entries logged so far. */
     private fun showLogSheet() {
         if (logSheet?.isShowing == true || isFinishing || isDestroyed) return
         val view = layoutInflater.inflate(R.layout.sheet_log, null)
@@ -96,6 +97,7 @@ abstract class FeatureListActivity : AppCompatActivity() {
         showLogSheet()
     }
 
+    /** Adds one entry to the open sheet, if any. */
     private fun addRow(message: String) {
         val logs = logSheet?.findViewById<LinearLayout>(R.id.llLogs) ?: return
         val row = layoutInflater.inflate(R.layout.item_log, logs, false)

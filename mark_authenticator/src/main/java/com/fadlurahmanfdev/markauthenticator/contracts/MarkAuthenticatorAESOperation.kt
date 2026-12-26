@@ -48,5 +48,6 @@ interface MarkAuthenticatorAESOperation {
         confirmationRequired: Boolean,
     )
 
+    /** Tells whether Android invalidated the key. */
     fun isBiometricChanged(keyStoreAlias: String): Boolean
 }

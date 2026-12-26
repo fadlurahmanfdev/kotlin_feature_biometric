@@ -6,58 +6,71 @@ import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorExceptio
 import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorKeyStoreManagerOperation
 
 /**
- * Android KeyStore key lifecycle for keys of any algorithm: [isKeyExist], [getKeyProtectionLevel],
- * [getCertificate], [getCertificateChain], [deleteKey].
+ * Looks up and deletes Android KeyStore entries, whatever their algorithm.
  */
 class MarkAuthenticatorKeyStoreManager internal constructor(
     private val operation: MarkAuthenticatorKeyStoreManagerOperation,
 ) {
 
     companion object {
-        /** Creates a [MarkAuthenticatorKeyStoreManager] instance. */
+        /**
+         * Creates a [MarkAuthenticatorKeyStoreManager].
+         *
+         * @return A new [MarkAuthenticatorKeyStoreManager].
+         */
         fun create(): MarkAuthenticatorKeyStoreManager =
             MarkAuthenticatorKeyStoreManager(DefaultMarkAuthenticatorKeyStoreManagerOperation.create())
     }
 
     /**
-     * Returns whether Android KeyStore holds an entry under [keyStoreAlias], of any key type.
+     * Checks whether KeyStore holds an entry of any key type under the alias.
      *
-     * Throws [MarkAuthenticatorException] with `UNABLE_FETCH_GET_SECRET_KEY` when the lookup fails.
+     * @param keyStoreAlias Name of the key in Android KeyStore.
+     * @return `true` when the alias is in use.
+     * @throws MarkAuthenticatorException `UNABLE_FETCH_GET_SECRET_KEY` when the lookup fails.
      */
     fun isKeyExist(keyStoreAlias: String): Boolean = operation.isKeyExist(keyStoreAlias)
 
     /**
-     * Returns where the key under [keyStoreAlias] is kept, for example StrongBox or the trusted environment.
+     * Tells where the key is kept, such as StrongBox or the trusted execution environment.
      *
-     * Throws [MarkAuthenticatorException] with `SECRET_KEY_MISSING` when there is no key, or
-     * `UNABLE_FETCH_GET_SECRET_KEY` when it cannot be read.
+     * @param keyStoreAlias Name of the key in Android KeyStore.
+     * @return The protection level of the key.
+     * @throws MarkAuthenticatorException `SECRET_KEY_MISSING` when there is nothing to read under the alias, or
+     *   `UNABLE_FETCH_GET_SECRET_KEY` when KeyStore cannot be read.
      */
     fun getKeyProtectionLevel(keyStoreAlias: String): KeyProtectionLevel =
         operation.getKeyProtectionLevel(keyStoreAlias)
 
     /**
-     * Returns the certificate (X.509 DER) of the key pair under [keyStoreAlias]. A secret key, such as an AES
-     * key, has none.
+     * Reads the certificate of a key pair. A secret key, such as an AES key, has none.
      *
-     * Throws [MarkAuthenticatorException] with `SECRET_KEY_MISSING` when there is no certificate under the alias,
-     * or `UNABLE_FETCH_GET_SECRET_KEY` when it cannot be read.
+     * @param keyStoreAlias Name of the key in Android KeyStore.
+     * @return The certificate, X.509 DER encoded.
+     * @throws MarkAuthenticatorException `SECRET_KEY_MISSING` when there is nothing to read under the alias, or
+     *   `UNABLE_FETCH_GET_SECRET_KEY` when KeyStore cannot be read.
      */
     fun getCertificate(keyStoreAlias: String): ByteArray = operation.getCertificate(keyStoreAlias)
 
     /**
-     * Returns the certificate chain (X.509 DER) of the key pair under [keyStoreAlias], leaf first. A key generated
-     * with an attestation challenge carries its proof here; it proves nothing until a server checks it.
+     * Reads the certificate chain of a key pair. A key generated with an attestation challenge carries its proof
+     * here, which means nothing until your server checks it.
      *
-     * Throws the same errors as [getCertificate].
+     * @param keyStoreAlias Name of the key in Android KeyStore.
+     * @return The certificates, X.509 DER encoded, leaf first.
+     * @throws MarkAuthenticatorException `SECRET_KEY_MISSING` when there is nothing to read under the alias, or
+     *   `UNABLE_FETCH_GET_SECRET_KEY` when KeyStore cannot be read.
      */
     fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
         operation.getCertificateChain(keyStoreAlias)
 
     /**
-     * Deletes the entry under [keyStoreAlias], of any key type. No-op when there is none. Data protected by the
-     * key can no longer be opened.
+     * Deletes the entry under the alias. Does nothing when there is none. Data protected by the key can no longer be
+     * opened.
      *
-     * Throws [MarkAuthenticatorException] with `UNABLE_TO_DELETE_SECRET_KEY` when deletion fails.
+     * @param keyStoreAlias Name of the key in Android KeyStore.
+     * @throws MarkAuthenticatorException `UNABLE_TO_DELETE_SECRET_KEY` when deletion fails, or
+     *   `UNABLE_FETCH_GET_SECRET_KEY` when KeyStore cannot be read.
      */
     fun deleteKey(keyStoreAlias: String) = operation.deleteKey(keyStoreAlias)
 }

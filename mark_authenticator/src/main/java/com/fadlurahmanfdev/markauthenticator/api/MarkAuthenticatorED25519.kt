@@ -10,10 +10,11 @@ import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorExceptio
 import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorED25519Operation
 
 /**
- * Ed25519 signing keys in Android KeyStore, protected by biometric authentication. Android 13 or newer.
+ * Signs and verifies with Ed25519, using keys that stay in Android KeyStore and are protected by biometric
+ * authentication. Needs Android 13 or newer.
  *
- * Some devices cannot make Ed25519 keys, or keep them in software: check with
- * [MarkAuthenticatorKeyStoreManager.getKeyProtectionLevel] if that matters to you.
+ * Some devices cannot make Ed25519 keys, and some keep them in software.
+ * [MarkAuthenticatorKeyStoreManager.getKeyProtectionLevel] tells you where a key is.
  */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 class MarkAuthenticatorED25519 internal constructor(
@@ -21,18 +22,32 @@ class MarkAuthenticatorED25519 internal constructor(
 ) {
 
     companion object {
-        /** Creates a [MarkAuthenticatorED25519] instance. */
+        /**
+         * Creates a [MarkAuthenticatorED25519].
+         *
+         * @param context Context used to show prompts.
+         * @return A new [MarkAuthenticatorED25519].
+         */
         fun create(context: Context): MarkAuthenticatorED25519 =
             MarkAuthenticatorED25519(DefaultMarkAuthenticatorED25519Operation.create(context))
     }
 
     /**
-     * Generates a signing key under [keyStoreAlias] and returns its raw 32-byte public key. The options are
-     * those of [MarkAuthenticatorAES.generateKey] except `strongBoxBacked` (StrongBox has no Ed25519), plus
-     * [attestationChallenge]: when set, Android attests the key and [MarkAuthenticatorKeyStoreManager.getCertificateChain] returns the proof.
+     * Generates an Ed25519 signing key. There is no StrongBox option because StrongBox does not support Ed25519.
      *
-     * Throws [MarkAuthenticatorException] with `KEY_PAIR_ALREADY_EXIST` when the alias is taken (the existing
-     * key is kept), or `UNABLE_SECURE_AUTHENTICATE` when the key cannot be generated.
+     * @param keyStoreAlias Name to store the new key under. It must not be in use.
+     * @param userAuthenticationValiditySeconds `0` asks the user to authenticate for every use. A positive value
+     *   keeps the key usable for that many seconds after they authenticate.
+     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key.
+     * @param invalidatedByBiometricEnrollment Invalidates the key when a new biometric is enrolled. Android ignores
+     *   this when [allowDeviceCredential] is `true`.
+     * @param unlockedDeviceRequired Lets the key work only while the device is unlocked (Android 9 or newer).
+     * @param attestationChallenge Challenge from your server. When set, Android attests the key, and
+     *   [MarkAuthenticatorKeyStoreManager.getCertificateChain] returns the proof. `null` skips attestation.
+     * @return The raw 32-byte public key. It is not X.509 DER.
+     * @throws MarkAuthenticatorException `KEY_PAIR_ALREADY_EXIST` when the alias is taken (the existing key is
+     *   kept), or `UNABLE_SECURE_AUTHENTICATE` when the key cannot be generated, for example when no biometric is
+     *   enrolled or the device does not support the combination of options.
      */
     fun generateKey(
         keyStoreAlias: String,
@@ -51,13 +66,27 @@ class MarkAuthenticatorED25519 internal constructor(
     )
 
     /**
-     * Signs exactly [data] with the key under [keyStoreAlias], asking the user to authenticate when the key
-     * needs it. The signature on [callback] is 64 raw bytes.
-     * [data] is at most 16 KiB; sign a hash of anything bigger.
+     * Signs [data] exactly as given, asking the user to authenticate when the key needs it. The signature is 64 raw
+     * bytes. At most 16 KiB can be signed at once, so sign a hash of anything bigger.
      *
-     * Prompting, [allowDeviceCredential] and [confirmationRequired] work as in [MarkAuthenticatorAES.encrypt].
-     * Error codes: `KEY_PAIR_MISSING`, `KEY_PERMANENTLY_INVALIDATED`, a platform biometric error code, or
-     * `UNABLE_SECURE_AUTHENTICATE`.
+     * A `0` second key prompts on every call, bound to the key through `BiometricPrompt.CryptoObject`. A timed key
+     * shows no prompt while the last authentication is still valid.
+     *
+     * Errors arrive on [callback] as `KEY_PAIR_MISSING`, `KEY_PERMANENTLY_INVALIDATED`, a `BiometricPrompt` error
+     * code, or `UNABLE_SECURE_AUTHENTICATE`.
+     *
+     * @param activity Activity that hosts the biometric prompt.
+     * @param keyStoreAlias Name of the key in Android KeyStore.
+     * @param data Bytes to sign. Include what your server needs to check, such as a single-use challenge.
+     * @param title Title of the prompt.
+     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
+     * @param description Text that tells the user why they are asked to authenticate.
+     * @param negativeText Label of the cancel button. Not shown when the prompt offers the device credential.
+     * @param callback Receives the signature, a failed attempt, a cancellation or an error.
+     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key. The key must
+     *   have been generated with the same option.
+     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
+     *   ignore it.
      */
     fun sign(
         activity: FragmentActivity,
@@ -84,21 +113,28 @@ class MarkAuthenticatorED25519 internal constructor(
     )
 
     /**
-     * Returns whether [signatureBytes] is a valid signature of [data] by the key under [keyStoreAlias]. Uses
-     * the public key, so there is no prompt. Throws `KEY_PAIR_MISSING` when there is no key.
+     * Checks a signature with the public key, so no prompt is shown.
+     *
+     * @param keyStoreAlias Name of the key in Android KeyStore.
+     * @param data The exact bytes that were signed.
+     * @param signatureBytes Signature to check.
+     * @return `true` when the signature matches [data], `false` when it does not.
+     * @throws MarkAuthenticatorException `KEY_PAIR_MISSING` when there is no key under the alias.
      */
     fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
         operation.verify(keyStoreAlias, data, signatureBytes)
 
     /**
-     * Returns `true` when Android permanently invalidated the key under [keyStoreAlias]: delete it and generate
-     * a new one. There is no prompt.
+     * Checks whether Android has permanently invalidated the key. If it has, delete the key and generate a new one.
+     * No prompt is shown.
      *
-     * This happens when a new biometric is enrolled (or all are removed), for a `0` second, biometric only key
-     * generated with `invalidatedByBiometricEnrollment = true`, and when the screen lock is removed. Other keys
-     * do not report enrollment changes.
+     * A `0` second, biometric only key generated with `invalidatedByBiometricEnrollment = true` is invalidated when
+     * a biometric is enrolled or all are removed. Removing the screen lock also invalidates keys. Other keys never
+     * report an enrollment change.
      *
-     * Throws [MarkAuthenticatorException] with `KEY_PAIR_MISSING` when there is no key.
+     * @param keyStoreAlias Name of the key in Android KeyStore.
+     * @return `true` when the key can no longer be used.
+     * @throws MarkAuthenticatorException `KEY_PAIR_MISSING` when there is no key under the alias.
      */
     fun isBiometricChanged(keyStoreAlias: String): Boolean = operation.isBiometricChanged(keyStoreAlias)
 }

@@ -5,6 +5,7 @@ import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallb
 
 /** Operation contract for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAOAEP]. */
 interface MarkAuthenticatorRSAOAEPOperation {
+    /** Creates the key. */
     fun generateKey(
         keyStoreAlias: String,
         userAuthenticationValiditySeconds: Int,
@@ -17,8 +18,10 @@ interface MarkAuthenticatorRSAOAEPOperation {
         attestationChallenge: ByteArray?,
     ): ByteArray
 
+    /** Encrypts with the key. */
     fun encrypt(keyStoreAlias: String, plainText: String): ByteArray
 
+    /** Decrypts with the key, prompting when needed. */
     fun decrypt(
         activity: FragmentActivity,
         keyStoreAlias: String,
@@ -32,5 +35,6 @@ interface MarkAuthenticatorRSAOAEPOperation {
         confirmationRequired: Boolean,
     )
 
+    /** Tells whether Android invalidated the key. */
     fun isBiometricChanged(keyStoreAlias: String): Boolean
 }

@@ -46,6 +46,7 @@ class CheckerFeatureActivity : FeatureListActivity() {
         },
     )
 
+    /** A row that logs the answer of one check. */
     private fun check(title: String, description: String, result: () -> Any) =
         FeatureModel(title, description) { log("$title ${result()}") }
 }

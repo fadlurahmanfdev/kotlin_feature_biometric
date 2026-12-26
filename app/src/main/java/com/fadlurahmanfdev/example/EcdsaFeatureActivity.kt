@@ -27,6 +27,7 @@ class EcdsaFeatureActivity : FeatureListActivity() {
         FeatureModel("Is Biometric Changed", "Check whether the key was invalidated.") { isBiometricChanged() },
     )
 
+    /** Creates the sample key and logs the result. */
     private fun generateKey() {
         val isStrongBoxSupported = MarkAuthenticator.create(this).isSupportStrongBox()
         log("isSupportStrongBox() = $isStrongBoxSupported")
@@ -53,6 +54,7 @@ class EcdsaFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Signs the sample message. */
     private fun sign() {
         log("sign(keyStoreAlias = $keyStoreAlias, message = $message)")
         markAuthenticatorECDSA.sign(
@@ -84,6 +86,7 @@ class EcdsaFeatureActivity : FeatureListActivity() {
         )
     }
 
+    /** Verifies the last signature. */
     private fun verify() {
         val signatureBytes = signatureBytes ?: return log("verify: nothing to verify, tap Sign first")
         log("verify(keyStoreAlias = $keyStoreAlias, message = $message)")
@@ -95,6 +98,7 @@ class EcdsaFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Logs whether the key was invalidated. */
     private fun isBiometricChanged() {
         log("isBiometricChanged(keyStoreAlias = $keyStoreAlias)")
         try {
@@ -104,5 +108,6 @@ class EcdsaFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Base64 text for the log. */
     private fun ByteArray.toBase64() = Base64.encodeToString(this, Base64.NO_WRAP)
 }

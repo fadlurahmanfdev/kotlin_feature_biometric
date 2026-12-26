@@ -17,12 +17,14 @@ import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorMessageConst
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
+/** Implements [MarkAuthenticatorECDSA] with crypto_vault and the biometric prompt. */
 internal class DefaultMarkAuthenticatorECDSAOperation(
     private val cryptoVaultECDSA: CryptoVaultECDSAAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorECDSAOperation {
 
     companion object {
+        /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorECDSAOperation =
             DefaultMarkAuthenticatorECDSAOperation(
                 cryptoVaultECDSA = CryptoVaultECDSAAndroidKeyStore.create(),

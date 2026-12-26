@@ -82,6 +82,7 @@ internal fun PromptDataSource.authenticateKey(
     }
 }
 
+/** Runs [block], returning `null` when the key needs authentication first. */
 private fun <T> nullIfNotAuthenticated(block: () -> T): T? =
     try {
         block()

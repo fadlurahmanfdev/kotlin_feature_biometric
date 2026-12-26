@@ -19,6 +19,7 @@ import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorMessageConst
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
+/** Implements [MarkAuthenticatorED25519] with crypto_vault and the biometric prompt. */
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class DefaultMarkAuthenticatorED25519Operation(
     private val cryptoVaultED25519: CryptoVaultED25519AndroidKeyStore,
@@ -26,6 +27,7 @@ internal class DefaultMarkAuthenticatorED25519Operation(
 ) : MarkAuthenticatorED25519Operation {
 
     companion object {
+        /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorED25519Operation =
             DefaultMarkAuthenticatorED25519Operation(
                 cryptoVaultED25519 = CryptoVaultED25519AndroidKeyStore.create(),

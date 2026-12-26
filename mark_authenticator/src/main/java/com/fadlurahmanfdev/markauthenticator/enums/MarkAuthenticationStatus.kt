@@ -1,46 +1,25 @@
 package com.fadlurahmanfdev.markauthenticator.enums
 
 /**
- * Normalized authentication capability states returned by
+ * Whether an authentication method can be used now, as returned by
  * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator].
- *
- * Possible values:
- * - [SUCCESS]
- * - [NO_HARDWARE]
- * - [UNAVAILABLE]
- * - [NONE_ENROLLED]
- * - [SECURITY_UPDATE_REQUIRED]
- * - [UNKNOWN]
- * - [UNSUPPORTED_OS_VERSION] (deprecated; not returned with library minSdk 24)
  */
 enum class MarkAuthenticationStatus {
-    /**
-     * Authentication can be performed right now.
-     */
+    /** The method can be used now. */
     SUCCESS,
 
-    /**
-     * Required hardware is not available on the device.
-     */
+    /** The device has no hardware for this method. */
     NO_HARDWARE,
 
-    /**
-     * Hardware exists but is temporarily unavailable.
-     */
+    /** The hardware exists but cannot be used at the moment. Try again later. */
     UNAVAILABLE,
 
-    /**
-     * Hardware exists but no credential/biometric is enrolled.
-     */
+    /** The user has not enrolled a biometric or set a screen lock. Ask them to do it in Settings. */
     NONE_ENROLLED,
 
-    /**
-     * Security patch/update is required before authentication is allowed.
-     */
+    /** Android needs a security update before the method can be used. */
     SECURITY_UPDATE_REQUIRED,
 
-    /**
-     * Unknown or unmapped platform status.
-     */
+    /** Android returned a status the library does not recognize, or none at all. */
     UNKNOWN,
 }

@@ -7,6 +7,7 @@ import androidx.biometric.BiometricManager as AndroidXBiometricManager
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
 
+/** [PromptDataSource] backed by AndroidX BiometricPrompt. */
 internal class AndroidPromptDataSource(
     private val context: Context,
 ) : PromptDataSource {

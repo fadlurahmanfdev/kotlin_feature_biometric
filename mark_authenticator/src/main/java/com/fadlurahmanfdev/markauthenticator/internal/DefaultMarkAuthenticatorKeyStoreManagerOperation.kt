@@ -9,12 +9,14 @@ import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorKeyStore
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 
+/** KeyStore lookups and deletion through crypto_vault. */
 internal class DefaultMarkAuthenticatorKeyStoreManagerOperation(
     private val keyStore: CryptoVaultKeyStoreManager,
     private val certificateManager: CryptoVaultCertificateManager,
 ) : MarkAuthenticatorKeyStoreManagerOperation {
 
     companion object {
+        /** Wires the crypto_vault classes. */
         fun create(): MarkAuthenticatorKeyStoreManagerOperation =
             DefaultMarkAuthenticatorKeyStoreManagerOperation(
                 keyStore = CryptoVaultKeyStoreManager.create(),
@@ -42,6 +44,7 @@ internal class DefaultMarkAuthenticatorKeyStoreManagerOperation(
     override fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
         read { certificateManager.getCertificateChain(keyStoreAlias) }
 
+    /** Runs [block] and turns a vault error into this library's exception. */
     private fun <T> read(block: () -> T): T =
         try {
             block()
