@@ -1,31 +1,34 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
 import android.content.Context
+import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultECDSAAndroidKeyStore
+import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultED25519AndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
-import com.fadlurahmanfdev.crypto_vault.model.ECKeyOptions
+import com.fadlurahmanfdev.crypto_vault.model.Ed25519KeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorECDSAV2Operation
+import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorED25519Operation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorMessageConstant
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
-internal class DefaultMarkAuthenticatorECDSAV2Operation(
-    private val cryptoVaultECDSA: CryptoVaultECDSAAndroidKeyStore,
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+internal class DefaultMarkAuthenticatorED25519Operation(
+    private val cryptoVaultED25519: CryptoVaultED25519AndroidKeyStore,
     private val promptDataSource: PromptDataSource,
-) : MarkAuthenticatorECDSAV2Operation {
+) : MarkAuthenticatorED25519Operation {
 
     companion object {
-        fun create(context: Context): MarkAuthenticatorECDSAV2Operation =
-            DefaultMarkAuthenticatorECDSAV2Operation(
-                cryptoVaultECDSA = CryptoVaultECDSAAndroidKeyStore.create(),
+        fun create(context: Context): MarkAuthenticatorED25519Operation =
+            DefaultMarkAuthenticatorED25519Operation(
+                cryptoVaultED25519 = CryptoVaultED25519AndroidKeyStore.create(),
                 promptDataSource = AndroidPromptDataSource(context),
             )
     }
@@ -35,16 +38,14 @@ internal class DefaultMarkAuthenticatorECDSAV2Operation(
         userAuthenticationValiditySeconds: Int,
         allowDeviceCredential: Boolean,
         invalidatedByBiometricEnrollment: Boolean,
-        strongBoxBacked: Boolean,
         unlockedDeviceRequired: Boolean,
         attestationChallenge: ByteArray?,
     ): ByteArray =
         try {
-            cryptoVaultECDSA.generateKey(
+            cryptoVaultED25519.generateKey(
                 keyStoreAlias = keyStoreAlias,
-                options = ECKeyOptions(
+                options = Ed25519KeyOptions(
                     protection = KeyProtection(
-                        strongBoxBacked = strongBoxBacked,
                         unlockedDeviceRequired = unlockedDeviceRequired,
                         userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
                         userAuthenticationType = if (allowDeviceCredential) {
@@ -91,9 +92,9 @@ internal class DefaultMarkAuthenticatorECDSAV2Operation(
             keyMissingCode = ErrorConstant.KEY_PAIR_MISSING,
             allowDeviceCredential = allowDeviceCredential,
             confirmationRequired = confirmationRequired,
-            direct = { cryptoVaultECDSA.sign(keyStoreAlias, dataBytes) },
+            direct = { cryptoVaultED25519.sign(keyStoreAlias, dataBytes) },
             start = {
-                val operation = cryptoVaultECDSA.initSign(keyStoreAlias, dataBytes)
+                val operation = cryptoVaultED25519.initSign(keyStoreAlias, dataBytes)
                 PendingKeyOperation(BiometricPrompt.CryptoObject(operation.signature), operation::finish)
             },
             onSuccess = { callback.onSuccessAuthenticate(it) },
@@ -102,13 +103,13 @@ internal class DefaultMarkAuthenticatorECDSAV2Operation(
 
     override fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
         try {
-            cryptoVaultECDSA.verify(keyStoreAlias, data, signatureBytes)
+            cryptoVaultED25519.verify(keyStoreAlias, data, signatureBytes)
         } catch (e: CryptoVaultException) {
             throw e.toMarkAuthenticatorException(ErrorConstant.KEY_PAIR_MISSING)
         }
 
     override fun isBiometricChanged(keyStoreAlias: String): Boolean =
         isKeyInvalidated(ErrorConstant.KEY_PAIR_MISSING) {
-            cryptoVaultECDSA.initSign(keyStoreAlias, ByteArray(0))
+            cryptoVaultED25519.initSign(keyStoreAlias, ByteArray(0))
         }
 }

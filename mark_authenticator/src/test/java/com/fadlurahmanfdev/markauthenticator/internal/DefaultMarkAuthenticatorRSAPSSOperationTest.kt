@@ -16,10 +16,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-class DefaultMarkAuthenticatorRSAPSSV2OperationTest {
+class DefaultMarkAuthenticatorRSAPSSOperationTest {
     private val pss = mockk<CryptoVaultRSAPSSAndroidKeyStore>()
     private val prompt = mockk<PromptDataSource>(relaxed = true)
-    private val sut = DefaultMarkAuthenticatorRSAPSSV2Operation(pss, prompt)
+    private val sut = DefaultMarkAuthenticatorRSAPSSOperation(pss, prompt)
 
     private fun failure(code: CryptoVaultErrorCode) = CryptoVaultException(code, "message")
 

@@ -5,16 +5,16 @@ import android.util.Base64
 import androidx.annotation.RequiresApi
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.FeatureListActivity
-import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorED25519V2
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorED25519
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 
 /** The Ed25519 feature (Android 13 or newer): generate a key, sign, then verify. */
 class Ed25519FeatureActivity : FeatureListActivity() {
-    private val markAuthenticatorED25519 by lazy @RequiresApi(Build.VERSION_CODES.TIRAMISU) { MarkAuthenticatorED25519V2.create(this) }
+    private val markAuthenticatorED25519 by lazy @RequiresApi(Build.VERSION_CODES.TIRAMISU) { MarkAuthenticatorED25519.create(this) }
     private val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
-    private val keyStoreAlias = "example_ed25519_v2_key"
+    private val keyStoreAlias = "example_ed25519_key"
     private var signatureBytes: ByteArray? = null
 
     // The app decides what gets signed; verify must get the same bytes.

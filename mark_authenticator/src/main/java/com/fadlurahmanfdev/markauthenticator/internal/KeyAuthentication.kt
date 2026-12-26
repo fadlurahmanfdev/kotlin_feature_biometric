@@ -43,7 +43,7 @@ internal fun PromptDataSource.authenticateKey(
         }
         // A per-use key can start an operation before authentication; a timed key cannot.
         val operation = nullIfNotAuthenticated(start)
-        authenticateV2(
+        authenticate(
             activity = activity,
             authenticator = if (allowDeviceCredential) {
                 BiometricManager.Authenticators.BIOMETRIC_STRONG or

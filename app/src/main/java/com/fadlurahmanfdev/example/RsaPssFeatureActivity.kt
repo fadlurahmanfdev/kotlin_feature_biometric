@@ -5,16 +5,16 @@ import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.FeatureListActivity
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager
-import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAPSSV2
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAPSS
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import kotlin.concurrent.thread
 
 /** The RSA-PSS feature: generate a key, sign, then verify. */
 class RsaPssFeatureActivity : FeatureListActivity() {
-    private val markAuthenticatorRSAPSS by lazy { MarkAuthenticatorRSAPSSV2.create(this) }
+    private val markAuthenticatorRSAPSS by lazy { MarkAuthenticatorRSAPSS.create(this) }
     private val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
-    private val keyStoreAlias = "example_rsa_pss_v2_key"
+    private val keyStoreAlias = "example_rsa_pss_key"
     private var signatureBytes: ByteArray? = null
 
     // The app decides what gets signed; verify must get the same bytes.

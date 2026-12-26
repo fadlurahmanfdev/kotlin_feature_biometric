@@ -6,7 +6,7 @@ import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.FeatureListActivity
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager
-import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAOAEPV2
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAOAEP
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import kotlin.concurrent.thread
@@ -14,7 +14,7 @@ import kotlin.concurrent.thread
 /** The RSA-OAEP feature (Android 15 or newer): generate a key, encrypt, then decrypt. */
 class RsaOaepFeatureActivity : FeatureListActivity() {
     private val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
-    private val keyStoreAlias = "example_rsa_oaep_v2_key"
+    private val keyStoreAlias = "example_rsa_oaep_key"
     private var encryptedBytes: ByteArray? = null
     private val plainText = "Passw0rd!"
 
@@ -37,7 +37,7 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         // RSA key generation takes seconds, so keep it off the main thread.
         thread {
             try {
-                val publicKey = MarkAuthenticatorRSAOAEPV2.create(this).generateKey(
+                val publicKey = MarkAuthenticatorRSAOAEP.create(this).generateKey(
                     keyStoreAlias = keyStoreAlias,
                     userAuthenticationValiditySeconds = 0, // authenticate on every use
                     allowDeviceCredential = false, // biometric only, no PIN/pattern/password
@@ -59,7 +59,7 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         log("encrypt(keyStoreAlias = $keyStoreAlias, plainText = $plainText)")
         try {
             // Uses the public key, so there is no prompt.
-            val result = MarkAuthenticatorRSAOAEPV2.create(this).encrypt(keyStoreAlias, plainText)
+            val result = MarkAuthenticatorRSAOAEP.create(this).encrypt(keyStoreAlias, plainText)
             encryptedBytes = result
             log("success: ${result.toBase64()}")
         } catch (e: MarkAuthenticatorException) {
@@ -73,7 +73,7 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         }
         val encryptedBytes = encryptedBytes ?: return logResult("decrypt: nothing to decrypt, tap Encrypt first")
         log("decrypt(keyStoreAlias = $keyStoreAlias)")
-        MarkAuthenticatorRSAOAEPV2.create(this).decrypt(
+        MarkAuthenticatorRSAOAEP.create(this).decrypt(
             activity = this,
             keyStoreAlias = keyStoreAlias,
             encryptedBytes = encryptedBytes,
@@ -107,7 +107,7 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         }
         log("isBiometricChanged(keyStoreAlias = $keyStoreAlias)")
         try {
-            log("success: ${MarkAuthenticatorRSAOAEPV2.create(this).isBiometricChanged(keyStoreAlias)}")
+            log("success: ${MarkAuthenticatorRSAOAEP.create(this).isBiometricChanged(keyStoreAlias)}")
         } catch (e: MarkAuthenticatorException) {
             log("error: ${e.code} (${e.message})")
         }

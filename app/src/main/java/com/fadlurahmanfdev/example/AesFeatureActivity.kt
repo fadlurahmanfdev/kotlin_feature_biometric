@@ -4,17 +4,17 @@ import android.util.Base64
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.FeatureListActivity
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator
-import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAESV2
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.callback.EncryptV2AuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 
-/** The AES feature: generate a key, encrypt, then decrypt with [MarkAuthenticatorAESV2]. */
+/** The AES feature: generate a key, encrypt, then decrypt with [MarkAuthenticatorAES]. */
 class AesFeatureActivity : FeatureListActivity() {
-    private val markAuthenticatorAES by lazy { MarkAuthenticatorAESV2.create(this) }
+    private val markAuthenticatorAES by lazy { MarkAuthenticatorAES.create(this) }
     private val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
-    private val keyStoreAlias = "example_aes_v2_key"
+    private val keyStoreAlias = "example_aes_key"
     private var encryptedBytes: ByteArray? = null
 
     // The app decides what aad holds; encrypt and decrypt must get the same bytes.
@@ -66,7 +66,7 @@ class AesFeatureActivity : FeatureListActivity() {
             subTitle = null,
             description = "Authenticate to encrypt the sample text.",
             negativeText = "Cancel",
-            callback = object : EncryptV2AuthenticationCallback {
+            callback = object : EncryptAuthenticationCallback {
                 override fun onSuccessAuthenticate(encryptedBytes: ByteArray) {
                     this@AesFeatureActivity.encryptedBytes = encryptedBytes
                     logResult("success: ${Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)}")
