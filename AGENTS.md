@@ -33,9 +33,27 @@ Platform and library requirements (every app):
 - The prompt cannot offer the device credential for a `0` second key before Android 11, or for any key on Android 9 and 10.
 - `unlockedDeviceRequired` and StrongBox need Android 9.
 - `decrypt` needs the same `aad` bytes as `encrypt`.
+- `isBiometricChanged` can only see an enrollment change for a `0` second, biometric only key with invalidation on. It is also `true` after the screen lock is removed. ECDSA V2 is the same.
 
 Deliberately not passed through: a key without user authentication (this library is for authenticated keys).
 
 Flow (the app's choice, as in the example): generate key, encrypt, store the payload, decrypt.
 
 Best practice (the app's choice): bind a flow label, version and record identifier into `aad`; prefer `0` seconds and biometric only for high-value data; keep invalidation on new enrollment.
+
+## ECDSA V2 (`MarkAuthenticatorECDSAV2`)
+
+Platform and library requirements (every app):
+
+- The API level, libraries, `FragmentActivity`, enrollment, prompting and device credential limits of AES V2.
+- P-256 with SHA-256 only. The signature is 64 raw bytes (`r | s`); a DER verifier needs a conversion.
+- `verify` needs the same bytes as `sign`. It uses the public key, so there is no prompt.
+- At most 16 MiB per `sign`.
+
+Deliberately not passed through: a key without user authentication.
+
+Not covered yet: verifying with another party's public key (`CryptoVaultECDSA.verify`).
+
+Flow (the app's choice, as in the example): generate key, sign, verify.
+
+Best practice (the app's choice): register the public key with the server and verify there; sign a flow label, version and a single-use challenge; use attestation when the server needs proof of hardware.

@@ -167,4 +167,20 @@ class DefaultMarkAuthenticatorAESV2OperationTest {
         assertEquals(ErrorConstant.SECRET_KEY_ALREADY_EXIST, codeFor(CryptoVaultErrorCode.KEY_ALREADY_EXISTS))
         assertEquals(ErrorConstant.UNABLE_SECURE_AUTHENTICATE, codeFor(CryptoVaultErrorCode.ALGORITHM_NOT_SUPPORTED))
     }
+
+    @Test
+    fun `reports whether the key was invalidated`() {
+        every { vault.initEncrypt("alias", any(), any()) } throws
+            CryptoVaultException(CryptoVaultErrorCode.KEY_PERMANENTLY_INVALIDATED, "message")
+        assertEquals(true, sut.isBiometricChanged("alias"))
+
+        // A timed key outside its window is not authenticated, but still valid.
+        every { vault.initEncrypt("alias", any(), any()) } throws
+            CryptoVaultException(CryptoVaultErrorCode.USER_NOT_AUTHENTICATED, "message")
+        assertEquals(false, sut.isBiometricChanged("alias"))
+
+        every { vault.initEncrypt("alias", any(), any()) } throws CryptoVaultException(CryptoVaultErrorCode.KEY_NOT_FOUND, "message")
+        val error = assertThrows(MarkAuthenticatorException::class.java) { sut.isBiometricChanged("alias") }
+        assertEquals(ErrorConstant.SECRET_KEY_MISSING, error.code)
+    }
 }

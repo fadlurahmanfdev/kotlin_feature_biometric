@@ -1,7 +1,6 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
 import android.content.Context
-import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCipherOperation
@@ -13,7 +12,6 @@ import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.callback.EncryptV2AuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.callback.MarkAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorAESV2Operation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
@@ -87,17 +85,18 @@ internal class DefaultMarkAuthenticatorAESV2Operation(
     ) {
         val plainTextBytes = plainText.toByteArray()
         val aadBytes = aad.copyOf()
-        authenticate(
+        promptDataSource.authenticateKey(
             activity = activity,
             title = title,
             subTitle = subTitle,
             description = description,
             negativeText = negativeText,
             callback = callback,
+            keyMissingCode = ErrorConstant.SECRET_KEY_MISSING,
             allowDeviceCredential = allowDeviceCredential,
             confirmationRequired = confirmationRequired,
             direct = { cryptoVaultAES.encrypt(keyStoreAlias, plainTextBytes, aadBytes) },
-            start = { cryptoVaultAES.initEncrypt(keyStoreAlias, plainTextBytes, aadBytes) },
+            start = { cryptoVaultAES.initEncrypt(keyStoreAlias, plainTextBytes, aadBytes).toPending() },
             onSuccess = { callback.onSuccessAuthenticate(it) },
         )
     }
@@ -117,93 +116,27 @@ internal class DefaultMarkAuthenticatorAESV2Operation(
     ) {
         val payloadBytes = encryptedBytes.copyOf()
         val aadBytes = aad.copyOf()
-        authenticate(
+        promptDataSource.authenticateKey(
             activity = activity,
             title = title,
             subTitle = subTitle,
             description = description,
             negativeText = negativeText,
             callback = callback,
+            keyMissingCode = ErrorConstant.SECRET_KEY_MISSING,
             allowDeviceCredential = allowDeviceCredential,
             confirmationRequired = confirmationRequired,
             direct = { cryptoVaultAES.decrypt(keyStoreAlias, payloadBytes, aadBytes) },
-            start = { cryptoVaultAES.initDecrypt(keyStoreAlias, payloadBytes, aadBytes) },
+            start = { cryptoVaultAES.initDecrypt(keyStoreAlias, payloadBytes, aadBytes).toPending() },
             onSuccess = { callback.onSuccessAuthenticate(it.decodeToString()) },
         )
     }
 
-    /**
-     * Runs [direct] straight away when the key allows it (a timed key that is still valid). Otherwise prompts:
-     * bound to the cipher from [start] for a per-use key, or plain followed by [direct] for a timed key.
-     */
-    private fun authenticate(
-        activity: FragmentActivity,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        callback: MarkAuthenticationCallback,
-        allowDeviceCredential: Boolean,
-        confirmationRequired: Boolean,
-        direct: () -> ByteArray,
-        start: () -> CryptoVaultCipherOperation,
-        onSuccess: (ByteArray) -> Unit,
-    ) {
-        fun fail(e: Exception) =
-            callback.onErrorAuthenticate(e.toMarkAuthenticatorException(ErrorConstant.SECRET_KEY_MISSING))
+    private fun CryptoVaultCipherOperation.toPending() =
+        PendingKeyOperation(BiometricPrompt.CryptoObject(cipher), ::finish)
 
-        try {
-            val ready = nullIfNotAuthenticated(direct)
-            if (ready != null) {
-                onSuccess(ready)
-                return
-            }
-            // A per-use key can start a cipher before authentication; a timed key cannot.
-            val operation = nullIfNotAuthenticated(start)
-            promptDataSource.authenticateV2(
-                activity = activity,
-                authenticator = if (allowDeviceCredential) {
-                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                } else {
-                    BiometricManager.Authenticators.BIOMETRIC_STRONG
-                },
-                confirmationRequired = confirmationRequired,
-                cryptoObject = operation?.let { BiometricPrompt.CryptoObject(it.cipher) },
-                title = title,
-                subTitle = subTitle,
-                description = description,
-                negativeText = negativeText,
-                callback = object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        val output = try {
-                            if (operation != null) operation.finish() else direct()
-                        } catch (e: CryptoVaultException) {
-                            fail(e)
-                            return
-                        }
-                        onSuccess(output)
-                    }
-
-                    override fun onAuthenticationFailed() {
-                        callback.onFailedAuthenticate()
-                    }
-
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        dispatchAuthenticationError(errorCode, errString, callback)
-                    }
-                },
-            )
-        } catch (e: Exception) {
-            fail(e)
-        }
-    }
-
-    private fun <T> nullIfNotAuthenticated(block: () -> T): T? =
-        try {
-            block()
-        } catch (e: CryptoVaultException) {
-            if (e.code != CryptoVaultErrorCode.USER_NOT_AUTHENTICATED) throw e
-            null
+    override fun isBiometricChanged(keyStoreAlias: String): Boolean =
+        isKeyInvalidated(ErrorConstant.SECRET_KEY_MISSING) {
+            cryptoVaultAES.initEncrypt(keyStoreAlias, ByteArray(0))
         }
 }

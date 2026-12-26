@@ -42,6 +42,12 @@
             android:layout_height="wrap_content"
             android:text="Decrypt" />
 
+        <Button
+            android:id="@+id/btnBiometricChanged"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Is Biometric Changed" />
+
         <ScrollView
             android:layout_width="match_parent"
             android:layout_height="match_parent">
