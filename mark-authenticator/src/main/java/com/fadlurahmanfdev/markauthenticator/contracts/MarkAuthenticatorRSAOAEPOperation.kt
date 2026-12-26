@@ -2,19 +2,15 @@ package com.fadlurahmanfdev.markauthenticator.contracts
 
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
+import com.fadlurahmanfdev.markauthenticator.config.RSAKeyConfig
 
 /** Operation contract for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAOAEP]. */
 interface MarkAuthenticatorRSAOAEPOperation {
     /** Creates the key. */
     fun generateKey(
         keyStoreAlias: String,
-        userAuthenticationValiditySeconds: Int,
-        allowDeviceCredential: Boolean,
-        invalidatedByBiometricEnrollment: Boolean,
-        strongBoxBacked: Boolean,
-        unlockedDeviceRequired: Boolean,
-        keySize: Int,
-        fallbackKeySize: Int?,
+        config: RSAKeyConfig,
         attestationChallenge: ByteArray?,
     ): ByteArray
 
@@ -29,13 +25,8 @@ interface MarkAuthenticatorRSAOAEPOperation {
         activity: FragmentActivity,
         keyStoreAlias: String,
         encryptedBytes: ByteArray,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        prompt: PromptConfig,
         callback: DecryptAuthenticationCallback,
-        allowDeviceCredential: Boolean,
-        confirmationRequired: Boolean,
     )
 
     /** Tells whether Android invalidated the key. */

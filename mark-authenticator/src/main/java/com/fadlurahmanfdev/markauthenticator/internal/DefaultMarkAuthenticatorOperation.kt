@@ -7,6 +7,7 @@ import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.WeakAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorOperation
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticationStatus
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticationType
@@ -35,21 +36,17 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
 
     override fun authenticateDeviceCredential(
         activity: FragmentActivity,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
+        prompt: PromptConfig,
         callback: WeakAuthenticationCallback,
     ) {
         promptDataSource.authenticate(
             PromptRequest(
                 activity = activity,
-                title = title,
-                subTitle = subTitle,
-                description = description,
-                negativeText = negativeText,
-                confirmationRequired = confirmationRequired,
+                title = prompt.title,
+                subTitle = prompt.subTitle,
+                description = prompt.description,
+                negativeText = prompt.negativeText,
+                confirmationRequired = prompt.confirmationRequired,
                 authenticator = BiometricManager.Authenticators.DEVICE_CREDENTIAL,
                 cryptoObject = null,
                 callback =
@@ -75,21 +72,17 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
 
     override fun authenticateBiometric(
         activity: FragmentActivity,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
+        prompt: PromptConfig,
         callback: WeakAuthenticationCallback,
     ) {
         promptDataSource.authenticate(
             PromptRequest(
                 activity = activity,
-                title = title,
-                subTitle = subTitle,
-                description = description,
-                negativeText = negativeText,
-                confirmationRequired = confirmationRequired,
+                title = prompt.title,
+                subTitle = prompt.subTitle,
+                description = prompt.description,
+                negativeText = prompt.negativeText,
+                confirmationRequired = prompt.confirmationRequired,
                 authenticator = BiometricManager.Authenticators.BIOMETRIC_WEAK,
                 cryptoObject = null,
                 callback =

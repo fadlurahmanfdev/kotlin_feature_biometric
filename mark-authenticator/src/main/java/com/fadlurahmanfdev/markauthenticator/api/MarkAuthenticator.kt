@@ -3,6 +3,7 @@ package com.fadlurahmanfdev.markauthenticator.api
 import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.WeakAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorOperation
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticationStatus
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticatorMethod
@@ -38,31 +39,14 @@ class MarkAuthenticator internal constructor(
      * Check [canAuthenticate] with [MarkAuthenticatorMethod.BIOMETRIC] first.
      *
      * @param activity Activity that hosts the biometric prompt.
-     * @param title Title of the prompt.
-     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
-     * @param description Text that tells the user why they are asked to authenticate.
-     * @param negativeText Label of the cancel button.
-     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
-     *   ignore it.
+     * @param prompt What the prompt shows and accepts.
      * @param callback Receives success, a failed attempt, a cancellation or an error.
      */
     fun authenticateBiometric(
         activity: FragmentActivity,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
+        prompt: PromptConfig,
         callback: WeakAuthenticationCallback,
-    ) = operation.authenticateBiometric(
-        activity = activity,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        confirmationRequired = confirmationRequired,
-        callback = callback,
-    )
+    ) = operation.authenticateBiometric(activity, prompt, callback)
 
     /**
      * Shows a prompt for the screen lock PIN, pattern or password.
@@ -71,31 +55,14 @@ class MarkAuthenticator internal constructor(
      * and this function throws `IllegalArgumentException`.
      *
      * @param activity Activity that hosts the biometric prompt.
-     * @param title Title of the prompt.
-     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
-     * @param description Text that tells the user why they are asked to authenticate.
-     * @param negativeText Not shown, because a device credential prompt has no cancel button label of its own.
-     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
-     *   ignore it.
+     * @param prompt What the prompt shows and accepts.
      * @param callback Receives success, a failed attempt, a cancellation or an error.
      */
     fun authenticateDeviceCredential(
         activity: FragmentActivity,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
-        confirmationRequired: Boolean,
+        prompt: PromptConfig,
         callback: WeakAuthenticationCallback,
-    ) = operation.authenticateDeviceCredential(
-        activity = activity,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        confirmationRequired = confirmationRequired,
-        callback = callback,
-    )
+    ) = operation.authenticateDeviceCredential(activity, prompt, callback)
 
     /**
      * Checks whether the device has StrongBox, a separate secure chip for keys.

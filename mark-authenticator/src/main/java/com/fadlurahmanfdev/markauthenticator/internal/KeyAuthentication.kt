@@ -6,7 +6,9 @@ import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
 import com.fadlurahmanfdev.markauthenticator.callback.MarkAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
+import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptRequest
 
 /** A started key operation that waits for the user: [cryptoObject] goes to the prompt, then call [finish]. */
 internal class PendingKeyOperation(
@@ -14,74 +16,76 @@ internal class PendingKeyOperation(
     val finish: () -> ByteArray,
 )
 
+/** How to run one key operation: [direct] without a prompt, or [start] to bind the prompt to the key. */
+internal class KeyOperation(
+    val keyMissingCode: String,
+    val direct: () -> ByteArray,
+    val start: () -> PendingKeyOperation,
+    val onSuccess: (ByteArray) -> Unit,
+)
+
 /**
- * Runs [direct] straight away when the key allows it (a timed key that is still valid). Otherwise prompts:
- * bound to the [CryptoObject][BiometricPrompt.CryptoObject] from [start] for a per-use key,
- * or plain followed by [direct] for a timed key.
+ * Runs [KeyOperation.direct] straight away when the key allows it (a timed key that is still valid). Otherwise prompts:
+ * bound to the [CryptoObject][BiometricPrompt.CryptoObject] from [KeyOperation.start] for a per-use key,
+ * or plain followed by [KeyOperation.direct] for a timed key.
  */
 internal fun PromptDataSource.authenticateKey(
     activity: FragmentActivity,
-    title: String,
-    subTitle: String?,
-    description: String,
-    negativeText: String,
+    prompt: PromptConfig,
     callback: MarkAuthenticationCallback,
-    keyMissingCode: String,
-    allowDeviceCredential: Boolean,
-    confirmationRequired: Boolean,
-    direct: () -> ByteArray,
-    start: () -> PendingKeyOperation,
-    onSuccess: (ByteArray) -> Unit,
+    operation: KeyOperation,
 ) {
-    fun fail(e: Exception) = callback.onErrorAuthenticate(e.toMarkAuthenticatorException(keyMissingCode))
+    fun fail(e: Exception) = callback.onErrorAuthenticate(e.toMarkAuthenticatorException(operation.keyMissingCode))
 
     try {
-        val ready = nullIfNotAuthenticated(direct)
+        val ready = nullIfNotAuthenticated(operation.direct)
         if (ready != null) {
-            onSuccess(ready)
+            operation.onSuccess(ready)
             return
         }
         // A per-use key can start an operation before authentication; a timed key cannot.
-        val operation = nullIfNotAuthenticated(start)
+        val pending = nullIfNotAuthenticated(operation.start)
         authenticate(
-            activity = activity,
-            authenticator =
-                if (allowDeviceCredential) {
-                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
-                } else {
-                    BiometricManager.Authenticators.BIOMETRIC_STRONG
-                },
-            confirmationRequired = confirmationRequired,
-            cryptoObject = operation?.cryptoObject,
-            title = title,
-            subTitle = subTitle,
-            description = description,
-            negativeText = negativeText,
-            callback =
-                object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        val output =
-                            try {
-                                if (operation != null) operation.finish() else direct()
-                            } catch (e: CryptoVaultException) {
-                                fail(e)
-                                return
-                            }
-                        onSuccess(output)
-                    }
+            PromptRequest(
+                activity = activity,
+                authenticator =
+                    if (prompt.allowDeviceCredential) {
+                        BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                            BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                    } else {
+                        BiometricManager.Authenticators.BIOMETRIC_STRONG
+                    },
+                confirmationRequired = prompt.confirmationRequired,
+                cryptoObject = pending?.cryptoObject,
+                title = prompt.title,
+                subTitle = prompt.subTitle,
+                description = prompt.description,
+                negativeText = prompt.negativeText,
+                callback =
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            val output =
+                                try {
+                                    if (pending != null) pending.finish() else operation.direct()
+                                } catch (e: CryptoVaultException) {
+                                    fail(e)
+                                    return
+                                }
+                            operation.onSuccess(output)
+                        }
 
-                    override fun onAuthenticationFailed() {
-                        callback.onFailedAuthenticate()
-                    }
+                        override fun onAuthenticationFailed() {
+                            callback.onFailedAuthenticate()
+                        }
 
-                    override fun onAuthenticationError(
-                        errorCode: Int,
-                        errString: CharSequence,
-                    ) {
-                        dispatchAuthenticationError(errorCode, errString, callback)
-                    }
-                },
+                        override fun onAuthenticationError(
+                            errorCode: Int,
+                            errString: CharSequence,
+                        ) {
+                            dispatchAuthenticationError(errorCode, errString, callback)
+                        }
+                    },
+            ),
         )
     } catch (e: Exception) {
         fail(e)

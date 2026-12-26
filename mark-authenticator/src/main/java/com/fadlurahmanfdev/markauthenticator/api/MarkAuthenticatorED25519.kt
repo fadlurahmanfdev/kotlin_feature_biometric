@@ -5,6 +5,8 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.ED25519KeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorED25519Operation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorED25519Operation
@@ -35,12 +37,7 @@ class MarkAuthenticatorED25519 internal constructor(
      * Generates an Ed25519 signing key. There is no StrongBox option because StrongBox does not support Ed25519.
      *
      * @param keyStoreAlias Name to store the new key under. It must not be in use.
-     * @param userAuthenticationValiditySeconds `0` asks the user to authenticate for every use. A positive value
-     *   keeps the key usable for that many seconds after they authenticate.
-     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key.
-     * @param invalidatedByBiometricEnrollment Invalidates the key when a new biometric is enrolled. Android ignores
-     *   this when [allowDeviceCredential] is `true`.
-     * @param unlockedDeviceRequired Lets the key work only while the device is unlocked (Android 9 or newer).
+     * @param config How the key is protected. See [ED25519KeyConfig].
      * @param attestationChallenge Challenge from your server. When set, Android attests the key, and
      *   [MarkAuthenticatorKeyStoreManager.getCertificateChain] returns the proof. `null` skips attestation.
      * @return The raw 32-byte public key. It is not X.509 DER.
@@ -50,20 +47,9 @@ class MarkAuthenticatorED25519 internal constructor(
      */
     fun generateKey(
         keyStoreAlias: String,
-        userAuthenticationValiditySeconds: Int = 0,
-        allowDeviceCredential: Boolean = false,
-        invalidatedByBiometricEnrollment: Boolean = true,
-        unlockedDeviceRequired: Boolean = false,
+        config: ED25519KeyConfig = ED25519KeyConfig(),
         attestationChallenge: ByteArray? = null,
-    ): ByteArray =
-        operation.generateKey(
-            keyStoreAlias = keyStoreAlias,
-            userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-            allowDeviceCredential = allowDeviceCredential,
-            invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
-            unlockedDeviceRequired = unlockedDeviceRequired,
-            attestationChallenge = attestationChallenge,
-        )
+    ): ByteArray = operation.generateKey(keyStoreAlias, config, attestationChallenge)
 
     /**
      * Signs [data] exactly as given, asking the user to authenticate when the key needs it. The signature is 64 raw
@@ -78,39 +64,16 @@ class MarkAuthenticatorED25519 internal constructor(
      * @param activity Activity that hosts the biometric prompt.
      * @param keyStoreAlias Name of the key in Android KeyStore.
      * @param data Bytes to sign. Include what your server needs to check, such as a single-use challenge.
-     * @param title Title of the prompt.
-     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
-     * @param description Text that tells the user why they are asked to authenticate.
-     * @param negativeText Label of the cancel button. Not shown when the prompt offers the device credential.
+     * @param prompt What the prompt shows and accepts.
      * @param callback Receives the signature, a failed attempt, a cancellation or an error.
-     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key. The key must
-     *   have been generated with the same option.
-     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
-     *   ignore it.
      */
     fun sign(
         activity: FragmentActivity,
         keyStoreAlias: String,
         data: ByteArray,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        prompt: PromptConfig,
         callback: SigningAuthenticationCallback,
-        allowDeviceCredential: Boolean = false,
-        confirmationRequired: Boolean = true,
-    ) = operation.sign(
-        activity = activity,
-        keyStoreAlias = keyStoreAlias,
-        data = data,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        callback = callback,
-        allowDeviceCredential = allowDeviceCredential,
-        confirmationRequired = confirmationRequired,
-    )
+    ) = operation.sign(activity, keyStoreAlias, data, prompt, callback)
 
     /**
      * Checks a signature with the public key, so no prompt is shown.

@@ -1,6 +1,5 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
-import androidx.biometric.BiometricPrompt
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultSignatureOperation
 import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultECDSAAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
@@ -9,9 +8,12 @@ import com.fadlurahmanfdev.crypto_vault.model.ECKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.ECDSAKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
+import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptRequest
 import io.mockk.Called
 import io.mockk.Runs
 import io.mockk.every
@@ -32,9 +34,9 @@ class DefaultMarkAuthenticatorECDSAOperationTest {
     private val callback = mockk<SigningAuthenticationCallback>(relaxed = true)
 
     private fun sign() =
-        sut.sign(mockk(), "alias", byteArrayOf(1), "title", null, "description", "cancel", callback, false, true)
+        sut.sign(mockk(), "alias", byteArrayOf(1), PromptConfig("title", "description", "cancel"), callback)
 
-    private fun generate() = sut.generateKey("alias", 0, false, true, false, true, byteArrayOf(5))
+    private fun generate() = sut.generateKey("alias", ECDSAKeyConfig(unlockedDeviceRequired = true), byteArrayOf(5))
 
     @Test
     fun `generates with the given parameters and returns the public key`() {
@@ -71,13 +73,11 @@ class DefaultMarkAuthenticatorECDSAOperationTest {
         every { vault.sign("alias", any()) } throws
             CryptoVaultException(CryptoVaultErrorCode.USER_NOT_AUTHENTICATED, "message")
         every { vault.initSign("alias", any()) } returns operation
-        val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
-        every {
-            prompt.authenticate(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
-        } just Runs
+        val request = slot<PromptRequest>()
+        every { prompt.authenticate(capture(request)) } just Runs
 
         sign()
-        promptCallback.captured.onAuthenticationSucceeded(mockk())
+        request.captured.callback.onAuthenticationSucceeded(mockk())
 
         verify { callback.onSuccessAuthenticate(byteArrayOf(2)) }
     }

@@ -1,5 +1,7 @@
 package com.fadlurahmanfdev.example
 
+import com.fadlurahmanfdev.markauthenticator.config.RSAKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import android.os.Build
 import android.util.Base64
 import com.fadlurahmanfdev.example.data.FeatureModel
@@ -40,10 +42,13 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
             try {
                 val publicKey = MarkAuthenticatorRSAOAEP.create(this).generateKey(
                     keyStoreAlias = keyStoreAlias,
-                    userAuthenticationValiditySeconds = 0, // authenticate on every use
-                    allowDeviceCredential = false, // biometric only, no PIN/pattern/password
-                    invalidatedByBiometricEnrollment = true, // a new biometric kills the key
-                    strongBoxBacked = isStrongBoxSupported, // StrongBox only makes 2048-bit keys
+                    config =
+                        RSAKeyConfig(
+                            userAuthenticationValiditySeconds = 0, // authenticate on every use
+                            allowDeviceCredential = false, // biometric only, no PIN/pattern/password
+                            invalidatedByBiometricEnrollment = true, // a new biometric kills the key
+                            strongBoxBacked = isStrongBoxSupported, // StrongBox only makes 2048-bit keys
+                        ),
                 )
                 log("success: public key = ${publicKey.toBase64()}")
                 log("getKeyProtectionLevel() = ${keyStoreManager.getKeyProtectionLevel(keyStoreAlias)}")
@@ -80,10 +85,12 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
             activity = this,
             keyStoreAlias = keyStoreAlias,
             encryptedBytes = encryptedBytes,
-            title = "Decrypt",
-            subTitle = null,
-            description = "Authenticate to decrypt the sample text.",
-            negativeText = "Cancel",
+            prompt =
+                PromptConfig(
+                    title = "Decrypt",
+                    description = "Authenticate to decrypt the sample text.",
+                    negativeText = "Cancel",
+                ),
             callback = object : DecryptAuthenticationCallback {
                 override fun onSuccessAuthenticate(plainText: String) {
                     logResult("success: $plainText")

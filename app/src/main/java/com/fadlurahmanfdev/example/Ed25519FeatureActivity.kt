@@ -1,5 +1,7 @@
 package com.fadlurahmanfdev.example
 
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
+import com.fadlurahmanfdev.markauthenticator.config.ED25519KeyConfig
 import android.os.Build
 import android.util.Base64
 import androidx.annotation.RequiresApi
@@ -35,9 +37,12 @@ class Ed25519FeatureActivity : FeatureListActivity() {
         try {
             val publicKey = markAuthenticatorED25519.generateKey(
                 keyStoreAlias = keyStoreAlias,
-                userAuthenticationValiditySeconds = 0, // authenticate on every use
-                allowDeviceCredential = false, // biometric only, no PIN/pattern/password
-                invalidatedByBiometricEnrollment = true, // a new biometric kills the key
+                config =
+                    ED25519KeyConfig(
+                        userAuthenticationValiditySeconds = 0, // authenticate on every use
+                        allowDeviceCredential = false, // biometric only, no PIN/pattern/password
+                        invalidatedByBiometricEnrollment = true, // a new biometric kills the key
+                    ),
             )
             log("success: public key = ${publicKey.toBase64()}")
         } catch (e: MarkAuthenticatorException) {
@@ -60,10 +65,12 @@ class Ed25519FeatureActivity : FeatureListActivity() {
             activity = this,
             keyStoreAlias = keyStoreAlias,
             data = message.toByteArray(),
-            title = "Sign",
-            subTitle = null,
-            description = "Authenticate to sign the sample message.",
-            negativeText = "Cancel",
+            prompt =
+                PromptConfig(
+                    title = "Sign",
+                    description = "Authenticate to sign the sample message.",
+                    negativeText = "Cancel",
+                ),
             callback = object : SigningAuthenticationCallback {
                 override fun onSuccessAuthenticate(signatureBytes: ByteArray) {
                     this@Ed25519FeatureActivity.signatureBytes = signatureBytes

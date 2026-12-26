@@ -1,7 +1,6 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
 import androidx.biometric.BiometricManager
-import androidx.biometric.BiometricPrompt
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCipherOperation
 import com.fadlurahmanfdev.crypto_vault.api.encryption.CryptoVaultAESAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
@@ -11,9 +10,14 @@ import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.AESDecryptRequest
+import com.fadlurahmanfdev.markauthenticator.config.AESEncryptRequest
+import com.fadlurahmanfdev.markauthenticator.config.AESKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
+import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptRequest
 import io.mockk.Called
 import io.mockk.Runs
 import io.mockk.every
@@ -45,7 +49,12 @@ class DefaultMarkAuthenticatorAESOperationTest {
     }
 
     private fun encrypt() =
-        sut.encrypt(mockk(), "alias", "text", aad, "title", null, "description", "cancel", callback, false, true)
+        sut.encrypt(
+            mockk(),
+            AESEncryptRequest("alias", "text", aad),
+            PromptConfig("title", "description", "cancel"),
+            callback,
+        )
 
     @Test
     fun `encrypt binds the cipher to the prompt and returns the payload`() {
@@ -54,26 +63,13 @@ class DefaultMarkAuthenticatorAESOperationTest {
         every { operation.cipher } returns cipher
         every { operation.finish() } returns byteArrayOf(1, 2, 3)
         every { vault.initEncrypt("alias", any(), aad) } returns operation
-        val cryptoObject = slot<BiometricPrompt.CryptoObject>()
-        val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
-        every {
-            prompt.authenticate(
-                any(),
-                any(),
-                capture(promptCallback),
-                any(),
-                capture(cryptoObject),
-                any(),
-                any(),
-                any(),
-                any(),
-            )
-        } just Runs
+        val request = slot<PromptRequest>()
+        every { prompt.authenticate(capture(request)) } just Runs
 
         encrypt()
-        promptCallback.captured.onAuthenticationSucceeded(mockk())
+        request.captured.callback.onAuthenticationSucceeded(mockk())
 
-        assertSame(cipher, cryptoObject.captured.cipher)
+        assertSame(cipher, request.captured.cryptoObject!!.cipher)
         verify { callback.onSuccessAuthenticate(byteArrayOf(1, 2, 3)) }
     }
 
@@ -83,26 +79,17 @@ class DefaultMarkAuthenticatorAESOperationTest {
         every { operation.cipher } returns mockk()
         every { operation.finish() } returns "text".toByteArray()
         every { vault.initDecrypt("alias", any(), aad) } returns operation
-        val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
-        every {
-            prompt.authenticate(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
-        } just Runs
+        val request = slot<PromptRequest>()
+        every { prompt.authenticate(capture(request)) } just Runs
         val decryptCallback = mockk<DecryptAuthenticationCallback>(relaxed = true)
 
         sut.decrypt(
             mockk(),
-            "alias",
-            byteArrayOf(1),
-            aad,
-            "title",
-            null,
-            "description",
-            "cancel",
+            AESDecryptRequest("alias", byteArrayOf(1), aad),
+            PromptConfig("title", "description", "cancel"),
             decryptCallback,
-            false,
-            true,
         )
-        promptCallback.captured.onAuthenticationSucceeded(mockk())
+        request.captured.callback.onAuthenticationSucceeded(mockk())
 
         verify { decryptCallback.onSuccessAuthenticate("text") }
     }
@@ -121,28 +108,20 @@ class DefaultMarkAuthenticatorAESOperationTest {
     fun `expired timed key prompts without a CryptoObject, offering the device credential`() {
         every { vault.encrypt("alias", any(), aad) } throws notAuthenticated andThen byteArrayOf(9)
         every { vault.initEncrypt(any(), any(), any()) } throws notAuthenticated
-        val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
-        val authenticator = slot<Int>()
-        every {
-            prompt.authenticate(
-                any(),
-                capture(authenticator),
-                capture(promptCallback),
-                any(),
-                isNull(),
-                any(),
-                any(),
-                any(),
-                any(),
-            )
-        } just Runs
+        val request = slot<PromptRequest>()
+        every { prompt.authenticate(capture(request)) } just Runs
 
-        sut.encrypt(mockk(), "alias", "text", aad, "title", null, "description", "cancel", callback, true, true)
-        promptCallback.captured.onAuthenticationSucceeded(mockk())
+        sut.encrypt(
+            mockk(),
+            AESEncryptRequest("alias", "text", aad),
+            PromptConfig("title", "description", "cancel", allowDeviceCredential = true),
+            callback,
+        )
+        request.captured.callback.onAuthenticationSucceeded(mockk())
 
         assertEquals(
             BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL,
-            authenticator.captured,
+            request.captured.authenticator,
         )
         verify { callback.onSuccessAuthenticate(byteArrayOf(9)) }
     }
@@ -161,11 +140,14 @@ class DefaultMarkAuthenticatorAESOperationTest {
     private fun generate(allowDeviceCredential: Boolean) =
         sut.generateKey(
             keyStoreAlias = "alias",
-            userAuthenticationValiditySeconds = 0,
-            allowDeviceCredential = allowDeviceCredential,
-            invalidatedByBiometricEnrollment = false,
-            strongBoxBacked = true,
-            unlockedDeviceRequired = true,
+            config =
+                AESKeyConfig(
+                    userAuthenticationValiditySeconds = 0,
+                    allowDeviceCredential = allowDeviceCredential,
+                    invalidatedByBiometricEnrollment = false,
+                    strongBoxBacked = true,
+                    unlockedDeviceRequired = true,
+                ),
         )
 
     private fun options(type: UserAuthenticationType) =

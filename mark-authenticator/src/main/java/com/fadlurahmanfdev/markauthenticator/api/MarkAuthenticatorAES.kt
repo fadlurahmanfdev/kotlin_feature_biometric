@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.AESDecryptRequest
+import com.fadlurahmanfdev.markauthenticator.config.AESEncryptRequest
+import com.fadlurahmanfdev.markauthenticator.config.AESKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorAESOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorAESOperation
@@ -36,33 +40,15 @@ class MarkAuthenticatorAES internal constructor(
      * with it.
      *
      * @param keyStoreAlias Name to store the new key under. It must not be in use.
-     * @param userAuthenticationValiditySeconds `0` asks the user to authenticate for every use. A positive value
-     *   keeps the key usable for that many seconds after they authenticate.
-     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key.
-     * @param invalidatedByBiometricEnrollment Invalidates the key when a new biometric is enrolled. Android ignores
-     *   this when [allowDeviceCredential] is `true`.
-     * @param strongBoxBacked Keeps the key in StrongBox (Android 9 or newer). Check
-     *   [MarkAuthenticator.isSupportStrongBox] first.
-     * @param unlockedDeviceRequired Lets the key work only while the device is unlocked (Android 9 or newer).
+     * @param config How the key is protected. See [AESKeyConfig].
      * @throws MarkAuthenticatorException `SECRET_KEY_ALREADY_EXIST` when the alias is taken (the existing key is
      *   kept), or `UNABLE_SECURE_AUTHENTICATE` when the key cannot be generated, for example when no biometric is
      *   enrolled or the device does not support the combination of options.
      */
     fun generateKey(
         keyStoreAlias: String,
-        userAuthenticationValiditySeconds: Int = 0,
-        allowDeviceCredential: Boolean = false,
-        invalidatedByBiometricEnrollment: Boolean = true,
-        strongBoxBacked: Boolean = false,
-        unlockedDeviceRequired: Boolean = false,
-    ) = operation.generateKey(
-        keyStoreAlias = keyStoreAlias,
-        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-        allowDeviceCredential = allowDeviceCredential,
-        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
-        strongBoxBacked = strongBoxBacked,
-        unlockedDeviceRequired = unlockedDeviceRequired,
-    )
+        config: AESKeyConfig = AESKeyConfig(),
+    ) = operation.generateKey(keyStoreAlias, config)
 
     /**
      * Encrypts text, asking the user to authenticate when the key needs it.
@@ -75,91 +61,34 @@ class MarkAuthenticatorAES internal constructor(
      * code, or `UNABLE_SECURE_AUTHENTICATE`.
      *
      * @param activity Activity that hosts the biometric prompt.
-     * @param keyStoreAlias Name of the key in Android KeyStore.
-     * @param plainText Text to encrypt, encoded as UTF-8.
-     * @param aad Extra data that is authenticated but not encrypted or stored. [decrypt] needs the same bytes. Your
-     *   app decides what goes in it. Empty by default.
-     * @param title Title of the prompt.
-     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
-     * @param description Text that tells the user why they are asked to authenticate.
-     * @param negativeText Label of the cancel button. Not shown when the prompt offers the device credential.
+     * @param request What to encrypt and with which key. See [AESEncryptRequest].
+     * @param prompt What the prompt shows and accepts.
      * @param callback Receives the encrypted payload, a failed attempt, a cancellation or an error.
-     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key. The key must
-     *   have been generated with the same option.
-     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
-     *   ignore it.
      */
     fun encrypt(
         activity: FragmentActivity,
-        keyStoreAlias: String,
-        plainText: String,
-        aad: ByteArray = ByteArray(0),
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        request: AESEncryptRequest,
+        prompt: PromptConfig,
         callback: EncryptAuthenticationCallback,
-        allowDeviceCredential: Boolean = false,
-        confirmationRequired: Boolean = true,
-    ) = operation.encrypt(
-        activity = activity,
-        keyStoreAlias = keyStoreAlias,
-        plainText = plainText,
-        aad = aad,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        callback = callback,
-        allowDeviceCredential = allowDeviceCredential,
-        confirmationRequired = confirmationRequired,
-    )
+    ) = operation.encrypt(activity, request, prompt, callback)
 
     /**
      * Decrypts a payload made by [encrypt], prompting the same way [encrypt] does.
      *
      * Errors are those of [encrypt], plus `BAD_PADDING` when the payload was changed or is malformed, was made with
-     * another key, or [aad] differs.
+     * another key, or [AESDecryptRequest.aad] differs.
      *
      * @param activity Activity that hosts the biometric prompt.
-     * @param keyStoreAlias Name of the key in Android KeyStore.
-     * @param encryptedBytes Payload returned by [encrypt].
-     * @param aad The same bytes that were given to [encrypt]. Empty by default.
-     * @param title Title of the prompt.
-     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
-     * @param description Text that tells the user why they are asked to authenticate.
-     * @param negativeText Label of the cancel button. Not shown when the prompt offers the device credential.
+     * @param request What to decrypt and with which key. See [AESDecryptRequest].
+     * @param prompt What the prompt shows and accepts.
      * @param callback Receives the plain text, a failed attempt, a cancellation or an error.
-     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key. The key must
-     *   have been generated with the same option.
-     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
-     *   ignore it.
      */
     fun decrypt(
         activity: FragmentActivity,
-        keyStoreAlias: String,
-        encryptedBytes: ByteArray,
-        aad: ByteArray = ByteArray(0),
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        request: AESDecryptRequest,
+        prompt: PromptConfig,
         callback: DecryptAuthenticationCallback,
-        allowDeviceCredential: Boolean = false,
-        confirmationRequired: Boolean = true,
-    ) = operation.decrypt(
-        activity = activity,
-        keyStoreAlias = keyStoreAlias,
-        encryptedBytes = encryptedBytes,
-        aad = aad,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        callback = callback,
-        allowDeviceCredential = allowDeviceCredential,
-        confirmationRequired = confirmationRequired,
-    )
+    ) = operation.decrypt(activity, request, prompt, callback)
 
     /**
      * Checks whether Android has permanently invalidated the key. If it has, delete the key and generate a new one.

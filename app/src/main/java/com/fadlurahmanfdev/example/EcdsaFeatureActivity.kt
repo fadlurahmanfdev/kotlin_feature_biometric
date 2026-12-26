@@ -1,5 +1,7 @@
 package com.fadlurahmanfdev.example
 
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
+import com.fadlurahmanfdev.markauthenticator.config.ECDSAKeyConfig
 import android.util.Base64
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.FeatureListActivity
@@ -36,10 +38,13 @@ class EcdsaFeatureActivity : FeatureListActivity() {
         try {
             val publicKey = markAuthenticatorECDSA.generateKey(
                 keyStoreAlias = keyStoreAlias,
-                userAuthenticationValiditySeconds = 0, // authenticate on every use
-                allowDeviceCredential = false, // biometric only, no PIN/pattern/password
-                invalidatedByBiometricEnrollment = true, // a new biometric kills the key
-                strongBoxBacked = isStrongBoxSupported,
+                config =
+                    ECDSAKeyConfig(
+                        userAuthenticationValiditySeconds = 0, // authenticate on every use
+                        allowDeviceCredential = false, // biometric only, no PIN/pattern/password
+                        invalidatedByBiometricEnrollment = true, // a new biometric kills the key
+                        strongBoxBacked = isStrongBoxSupported,
+                    ),
             )
             log("success: public key = ${publicKey.toBase64()}")
         } catch (e: MarkAuthenticatorException) {
@@ -61,10 +66,12 @@ class EcdsaFeatureActivity : FeatureListActivity() {
             activity = this,
             keyStoreAlias = keyStoreAlias,
             data = message.toByteArray(),
-            title = "Sign",
-            subTitle = null,
-            description = "Authenticate to sign the sample message.",
-            negativeText = "Cancel",
+            prompt =
+                PromptConfig(
+                    title = "Sign",
+                    description = "Authenticate to sign the sample message.",
+                    negativeText = "Cancel",
+                ),
             callback = object : SigningAuthenticationCallback {
                 override fun onSuccessAuthenticate(signatureBytes: ByteArray) {
                     this@EcdsaFeatureActivity.signatureBytes = signatureBytes
