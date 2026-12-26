@@ -34,6 +34,7 @@ class SelectionFeature : FeatureListActivity() {
     override val items = listOf(
         feature(FeatureAction.AES, "AES", "AES examples.", R.drawable.ic_lock, hasSubFeature = true),
         feature(FeatureAction.ECDSA, "ECDSA", "ECDSA examples.", R.drawable.ic_edit, hasSubFeature = true),
+        feature(FeatureAction.ED25519, "Ed25519", "Ed25519 signing examples.", R.drawable.ic_edit, hasSubFeature = true),
         feature(FeatureAction.RSA_OAEP, "RSA OAEP", "RSA encryption examples.", R.drawable.ic_lock, hasSubFeature = true),
         feature(FeatureAction.RSA_PSS, "RSA PSS", "RSA signing examples.", R.drawable.ic_edit, hasSubFeature = true),
         feature(FeatureAction.SUPPORT_FINGERPRINT, "Is Device Support Fingerprint?", "Checks if fingerprint hardware is available."),
@@ -208,6 +209,10 @@ class SelectionFeature : FeatureListActivity() {
 
             FeatureAction.ECDSA -> {
                 startActivity(Intent(this, EcdsaFeatureActivity::class.java))
+            }
+
+            FeatureAction.ED25519 -> {
+                startActivity(Intent(this, Ed25519FeatureActivity::class.java))
             }
 
             FeatureAction.RSA_OAEP -> {

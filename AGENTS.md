@@ -58,6 +58,24 @@ Flow (the app's choice, as in the example): generate key, sign, verify.
 
 Best practice (the app's choice): register the public key with the server and verify there; sign a flow label, version and a single-use challenge; use attestation when the server needs proof of hardware.
 
+## Ed25519 V2 (`MarkAuthenticatorED25519V2`)
+
+Platform and library requirements (every app):
+
+- Android 13 (API 33) or higher, and a device whose Keystore can make Ed25519 keys. Many keep them in software.
+- The libraries, `FragmentActivity`, enrollment, prompting and device credential limits of AES V2.
+- Pure Ed25519. The public key is 32 raw bytes (not X.509 DER) and the signature is 64 raw bytes.
+- `verify` needs the same bytes as `sign`. It uses the public key, so there is no prompt.
+- At most 16 KiB per `sign`.
+
+Deliberately not passed through: a key without user authentication, and `strongBoxBacked` (StrongBox has no Ed25519).
+
+Not covered yet: verifying with another party's public key (`CryptoVaultED25519.verify`).
+
+Flow (the app's choice, as in the example): generate key, sign, verify.
+
+Best practice (the app's choice): as for ECDSA V2; sign a hash when the data is over 16 KiB.
+
 ## RSA V2 (`MarkAuthenticatorRSAOAEPV2`, `MarkAuthenticatorRSAPSSV2`)
 
 Platform and library requirements (every app):
