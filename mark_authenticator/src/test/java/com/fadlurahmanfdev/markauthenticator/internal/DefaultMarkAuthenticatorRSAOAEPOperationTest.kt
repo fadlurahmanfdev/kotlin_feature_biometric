@@ -23,10 +23,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import javax.crypto.Cipher
 
-class DefaultMarkAuthenticatorRSAOAEPV2OperationTest {
+class DefaultMarkAuthenticatorRSAOAEPOperationTest {
     private val oaep = mockk<CryptoVaultRSAOAEPAndroidKeyStore>()
     private val prompt = mockk<PromptDataSource>(relaxed = true)
-    private val sut = DefaultMarkAuthenticatorRSAOAEPV2Operation(oaep, prompt)
+    private val sut = DefaultMarkAuthenticatorRSAOAEPOperation(oaep, prompt)
 
     private fun failure(code: CryptoVaultErrorCode) = CryptoVaultException(code, "message")
 
@@ -55,7 +55,7 @@ class DefaultMarkAuthenticatorRSAOAEPV2OperationTest {
         every { oaep.initDecrypt("alias", any()) } returns operation
         val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
         every {
-            prompt.authenticateV2(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
+            prompt.authenticate(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
         } just Runs
 
         sut.decrypt(mockk(), "alias", byteArrayOf(1), "title", null, "description", "cancel", callback, false, true)

@@ -11,22 +11,22 @@ import com.fadlurahmanfdev.crypto_vault.model.AESKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.callback.EncryptV2AuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorAESV2Operation
+import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorAESOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorMessageConstant
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
-internal class DefaultMarkAuthenticatorAESV2Operation(
+internal class DefaultMarkAuthenticatorAESOperation(
     private val cryptoVaultAES: CryptoVaultAESAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
-) : MarkAuthenticatorAESV2Operation {
+) : MarkAuthenticatorAESOperation {
 
     companion object {
-        fun create(context: Context): MarkAuthenticatorAESV2Operation =
-            DefaultMarkAuthenticatorAESV2Operation(
+        fun create(context: Context): MarkAuthenticatorAESOperation =
+            DefaultMarkAuthenticatorAESOperation(
                 cryptoVaultAES = CryptoVaultAESAndroidKeyStore.create(),
                 promptDataSource = AndroidPromptDataSource(context),
             )
@@ -79,7 +79,7 @@ internal class DefaultMarkAuthenticatorAESV2Operation(
         subTitle: String?,
         description: String,
         negativeText: String,
-        callback: EncryptV2AuthenticationCallback,
+        callback: EncryptAuthenticationCallback,
         allowDeviceCredential: Boolean,
         confirmationRequired: Boolean,
     ) {

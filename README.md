@@ -9,11 +9,11 @@ Android Kotlin library for biometric / device-credential authentication and KeyS
 | Class | Purpose |
 |-------|---------|
 | `MarkAuthenticator` | Hardware support, enrollment, status checks, weak biometric / device-credential prompts (presence only) |
-| `MarkAuthenticatorAESV2` | AES-256-GCM key + biometric encrypt / decrypt |
-| `MarkAuthenticatorECDSAV2` | ECDSA P-256 key + biometric sign, verify |
-| `MarkAuthenticatorED25519V2` | Ed25519 key + biometric sign, verify (Android 13+) |
-| `MarkAuthenticatorRSAOAEPV2` | RSA-OAEP key + encrypt, biometric decrypt (Android 15+) |
-| `MarkAuthenticatorRSAPSSV2` | RSA-PSS key + biometric sign, verify |
+| `MarkAuthenticatorAES` | AES-256-GCM key + biometric encrypt / decrypt |
+| `MarkAuthenticatorECDSA` | ECDSA P-256 key + biometric sign, verify |
+| `MarkAuthenticatorED25519` | Ed25519 key + biometric sign, verify (Android 13+) |
+| `MarkAuthenticatorRSAOAEP` | RSA-OAEP key + encrypt, biometric decrypt (Android 15+) |
+| `MarkAuthenticatorRSAPSS` | RSA-PSS key + biometric sign, verify |
 | `MarkAuthenticatorKeyStoreManager` | Key exists, protection level, delete |
 
 ## Install
@@ -28,9 +28,9 @@ dependencies {
 
 ```kotlin
 val authenticator = MarkAuthenticator.create(context)
-val aes = MarkAuthenticatorAESV2.create(context)
+val aes = MarkAuthenticatorAES.create(context)
 val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
-val ecdsa = MarkAuthenticatorECDSAV2.create(context)
+val ecdsa = MarkAuthenticatorECDSA.create(context)
 ```
 
 ---
@@ -131,7 +131,7 @@ Status for **strong** biometric (needed by key-bound crypto prompts).
 
 **Possible return values:** same as `checkAuthenticatorStatus`
 
-**Related:** `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorAESV2.decrypt()`, `MarkAuthenticatorECDSAV2.sign()`
+**Related:** `MarkAuthenticatorAES.encrypt()`, `MarkAuthenticatorAES.decrypt()`, `MarkAuthenticatorECDSA.sign()`
 
 ```kotlin
 val strongStatus = authenticator.checkSecureAuthentication()
@@ -170,7 +170,7 @@ Shows weak biometric prompt. Does **not** bind to KeyStore crypto.
 
 **Related:**
 - Before: `MarkAuthenticator.canAuthenticate(BIOMETRIC)` / `isBiometricEnrolled()`
-- Strong crypto: `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorECDSAV2.sign()`
+- Strong crypto: `MarkAuthenticatorAES.encrypt()`, `MarkAuthenticatorECDSA.sign()`
 
 ```kotlin
 authenticator.authenticateBiometric(
@@ -222,7 +222,7 @@ Whether StrongBox-backed KeyStore is available.
 
 **Possible values:** `true` / `false`
 
-**Related:** `MarkAuthenticatorAESV2.generateKey(strongBoxBacked = ...)`, `MarkAuthenticatorECDSAV2.generateKey(strongBoxBacked = ...)`
+**Related:** `MarkAuthenticatorAES.generateKey(strongBoxBacked = ...)`, `MarkAuthenticatorECDSA.generateKey(strongBoxBacked = ...)`
 
 ```kotlin
 val strongBox = authenticator.isSupportStrongBox()
@@ -230,7 +230,7 @@ val strongBox = authenticator.isSupportStrongBox()
 
 ---
 
-## 3. `MarkAuthenticatorAESV2` — encrypt / decrypt
+## 3. `MarkAuthenticatorAES` — encrypt / decrypt
 
 **Flow:** `generateKey` → `encrypt` → `decrypt`. Platform requirements are listed in [AGENTS.md](AGENTS.md).
 
@@ -249,7 +249,7 @@ aes.encrypt(
     subTitle = null,
     description = "Authenticate to encrypt",
     negativeText = "Cancel",
-    callback = object : EncryptV2AuthenticationCallback {
+    callback = object : EncryptAuthenticationCallback {
         override fun onSuccessAuthenticate(encryptedBytes: ByteArray) {
             // keep encryptedBytes for decrypt
         }

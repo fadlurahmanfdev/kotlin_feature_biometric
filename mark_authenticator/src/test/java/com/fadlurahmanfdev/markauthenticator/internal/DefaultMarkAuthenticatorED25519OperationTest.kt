@@ -2,10 +2,10 @@ package com.fadlurahmanfdev.markauthenticator.internal
 
 import androidx.biometric.BiometricPrompt
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultSignatureOperation
-import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultECDSAAndroidKeyStore
+import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultED25519AndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
-import com.fadlurahmanfdev.crypto_vault.model.ECKeyOptions
+import com.fadlurahmanfdev.crypto_vault.model.Ed25519KeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
@@ -25,20 +25,20 @@ import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.security.Signature
 
-class DefaultMarkAuthenticatorECDSAV2OperationTest {
-    private val vault = mockk<CryptoVaultECDSAAndroidKeyStore>()
+class DefaultMarkAuthenticatorED25519OperationTest {
+    private val vault = mockk<CryptoVaultED25519AndroidKeyStore>()
     private val prompt = mockk<PromptDataSource>(relaxed = true)
-    private val sut = DefaultMarkAuthenticatorECDSAV2Operation(vault, prompt)
+    private val sut = DefaultMarkAuthenticatorED25519Operation(vault, prompt)
     private val callback = mockk<SigningAuthenticationCallback>(relaxed = true)
 
     private fun sign() =
         sut.sign(mockk(), "alias", byteArrayOf(1), "title", null, "description", "cancel", callback, false, true)
 
-    private fun generate() = sut.generateKey("alias", 0, false, true, false, true, byteArrayOf(5))
+    private fun generate() = sut.generateKey("alias", 0, false, true, true, byteArrayOf(5))
 
     @Test
     fun `generates with the given parameters and returns the public key`() {
-        val options = ECKeyOptions(
+        val options = Ed25519KeyOptions(
             protection = KeyProtection(
                 unlockedDeviceRequired = true,
                 userAuthenticationValiditySeconds = 0,
@@ -71,7 +71,7 @@ class DefaultMarkAuthenticatorECDSAV2OperationTest {
         every { vault.initSign("alias", any()) } returns operation
         val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
         every {
-            prompt.authenticateV2(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
+            prompt.authenticate(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
         } just Runs
 
         sign()

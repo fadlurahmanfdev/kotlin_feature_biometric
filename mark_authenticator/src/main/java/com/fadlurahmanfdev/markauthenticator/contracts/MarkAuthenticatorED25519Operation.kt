@@ -3,8 +3,8 @@ package com.fadlurahmanfdev.markauthenticator.contracts
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
 
-/** Operation contract for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorED25519V2]. */
-interface MarkAuthenticatorED25519V2Operation {
+/** Operation contract for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorED25519]. */
+interface MarkAuthenticatorED25519Operation {
     fun generateKey(
         keyStoreAlias: String,
         userAuthenticationValiditySeconds: Int,

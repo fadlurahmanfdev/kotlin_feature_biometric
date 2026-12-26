@@ -3,26 +3,26 @@ package com.fadlurahmanfdev.markauthenticator.api
 import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorECDSAV2Operation
+import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorECDSAOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
-import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorECDSAV2Operation
+import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorECDSAOperation
 
 /**
  * ECDSA P-256 with SHA-256 signing keys in Android KeyStore, protected by biometric authentication.
  */
-class MarkAuthenticatorECDSAV2 internal constructor(
-    private val operation: MarkAuthenticatorECDSAV2Operation,
+class MarkAuthenticatorECDSA internal constructor(
+    private val operation: MarkAuthenticatorECDSAOperation,
 ) {
 
     companion object {
-        /** Creates a [MarkAuthenticatorECDSAV2] instance. */
-        fun create(context: Context): MarkAuthenticatorECDSAV2 =
-            MarkAuthenticatorECDSAV2(DefaultMarkAuthenticatorECDSAV2Operation.create(context))
+        /** Creates a [MarkAuthenticatorECDSA] instance. */
+        fun create(context: Context): MarkAuthenticatorECDSA =
+            MarkAuthenticatorECDSA(DefaultMarkAuthenticatorECDSAOperation.create(context))
     }
 
     /**
      * Generates a signing key under [keyStoreAlias] and returns its public key (X.509 DER). The options are
-     * those of [MarkAuthenticatorAESV2.generateKey], plus [attestationChallenge]: when set, Android attests the
+     * those of [MarkAuthenticatorAES.generateKey], plus [attestationChallenge]: when set, Android attests the
      * key and [MarkAuthenticatorKeyStoreManager.getCertificateChain] returns the proof.
      *
      * Throws [MarkAuthenticatorException] with `KEY_PAIR_ALREADY_EXIST` when the alias is taken (the existing
@@ -50,7 +50,7 @@ class MarkAuthenticatorECDSAV2 internal constructor(
      * Signs exactly [data] with the key under [keyStoreAlias], asking the user to authenticate when the key
      * needs it. The signature on [callback] is 64 raw bytes (`r | s`), not DER.
      *
-     * Prompting, [allowDeviceCredential] and [confirmationRequired] work as in [MarkAuthenticatorAESV2.encrypt].
+     * Prompting, [allowDeviceCredential] and [confirmationRequired] work as in [MarkAuthenticatorAES.encrypt].
      * Error codes: `KEY_PAIR_MISSING`, `KEY_PERMANENTLY_INVALIDATED`, a platform biometric error code, or
      * `UNABLE_SECURE_AUTHENTICATE`.
      */

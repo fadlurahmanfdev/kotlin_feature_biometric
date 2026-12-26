@@ -12,7 +12,7 @@ import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.RSAKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorRSAOAEPV2Operation
+import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorRSAOAEPOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorMessageConstant
@@ -20,14 +20,14 @@ import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidP
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
 @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-internal class DefaultMarkAuthenticatorRSAOAEPV2Operation(
+internal class DefaultMarkAuthenticatorRSAOAEPOperation(
     private val rsaOaep: CryptoVaultRSAOAEPAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
-) : MarkAuthenticatorRSAOAEPV2Operation {
+) : MarkAuthenticatorRSAOAEPOperation {
 
     companion object {
-        fun create(context: Context): MarkAuthenticatorRSAOAEPV2Operation =
-            DefaultMarkAuthenticatorRSAOAEPV2Operation(
+        fun create(context: Context): MarkAuthenticatorRSAOAEPOperation =
+            DefaultMarkAuthenticatorRSAOAEPOperation(
                 rsaOaep = CryptoVaultRSAOAEPAndroidKeyStore.create(),
                 promptDataSource = AndroidPromptDataSource(context),
             )

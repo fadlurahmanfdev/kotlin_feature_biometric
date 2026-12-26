@@ -24,7 +24,7 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorOp
  * 4. Prompt authentication — [authenticateBiometric], [authenticateDeviceCredential]
  *
  * Related entry points:
- * - [MarkAuthenticatorAESV2] / [MarkAuthenticatorECDSAV2] for crypto-bound strong biometric flows
+ * - [MarkAuthenticatorAES] / [MarkAuthenticatorECDSA] for crypto-bound strong biometric flows
  */
 class MarkAuthenticator internal constructor(
     private val operation: MarkAuthenticatorOperation,
@@ -58,7 +58,7 @@ class MarkAuthenticator internal constructor(
      *
      * Related:
      * - Prerequisite: [canAuthenticate] / [isBiometricEnrolled]
-     * - Strong crypto alternatives: [MarkAuthenticatorAESV2.encrypt], [MarkAuthenticatorECDSAV2.sign]
+     * - Strong crypto alternatives: [MarkAuthenticatorAES.encrypt], [MarkAuthenticatorECDSA.sign]
      */
     fun authenticateBiometric(
         activity: FragmentActivity,
@@ -117,7 +117,7 @@ class MarkAuthenticator internal constructor(
      * - `true` — StrongBox feature is present (typically pass to AES/EC `strongBoxBacked`)
      * - `false` — StrongBox is unavailable; use software/TEE KeyStore instead
      *
-     * Related: [MarkAuthenticatorAESV2.generateKey], [MarkAuthenticatorECDSAV2.generateKey]
+     * Related: [MarkAuthenticatorAES.generateKey], [MarkAuthenticatorECDSA.generateKey]
      *
      * Also useful with [checkSecureAuthentication] when planning
      * crypto-bound flows that may return [MarkAuthenticationStatus] values.
@@ -207,7 +207,7 @@ class MarkAuthenticator internal constructor(
      *
      * Possible return values: same as [checkAuthenticatorStatus].
      *
-     * Related: [MarkAuthenticatorAESV2.encrypt], [MarkAuthenticatorAESV2.decrypt], [MarkAuthenticatorECDSAV2.sign]
+     * Related: [MarkAuthenticatorAES.encrypt], [MarkAuthenticatorAES.decrypt], [MarkAuthenticatorECDSA.sign]
      */
     fun checkSecureAuthentication(): MarkAuthenticationStatus =
         operation.checkSecureAuthentication()

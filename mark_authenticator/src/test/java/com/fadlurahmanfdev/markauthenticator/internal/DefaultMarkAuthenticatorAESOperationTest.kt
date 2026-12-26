@@ -10,7 +10,7 @@ import com.fadlurahmanfdev.crypto_vault.model.AESKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.callback.EncryptV2AuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
@@ -28,11 +28,11 @@ import org.junit.Before
 import org.junit.Test
 import javax.crypto.Cipher
 
-class DefaultMarkAuthenticatorAESV2OperationTest {
+class DefaultMarkAuthenticatorAESOperationTest {
     private val vault = mockk<CryptoVaultAESAndroidKeyStore>(relaxed = true)
     private val prompt = mockk<PromptDataSource>(relaxed = true)
-    private val sut = DefaultMarkAuthenticatorAESV2Operation(vault, prompt)
-    private val callback = mockk<EncryptV2AuthenticationCallback>(relaxed = true)
+    private val sut = DefaultMarkAuthenticatorAESOperation(vault, prompt)
+    private val callback = mockk<EncryptAuthenticationCallback>(relaxed = true)
 
     private val aad = "aad".toByteArray()
 
@@ -56,7 +56,7 @@ class DefaultMarkAuthenticatorAESV2OperationTest {
         val cryptoObject = slot<BiometricPrompt.CryptoObject>()
         val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
         every {
-            prompt.authenticateV2(
+            prompt.authenticate(
                 any(), any(), capture(promptCallback), any(), capture(cryptoObject), any(), any(), any(), any(),
             )
         } just Runs
@@ -76,7 +76,7 @@ class DefaultMarkAuthenticatorAESV2OperationTest {
         every { vault.initDecrypt("alias", any(), aad) } returns operation
         val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
         every {
-            prompt.authenticateV2(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
+            prompt.authenticate(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
         } just Runs
         val decryptCallback = mockk<DecryptAuthenticationCallback>(relaxed = true)
 
@@ -103,7 +103,7 @@ class DefaultMarkAuthenticatorAESV2OperationTest {
         val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
         val authenticator = slot<Int>()
         every {
-            prompt.authenticateV2(
+            prompt.authenticate(
                 any(), capture(authenticator), capture(promptCallback), any(), isNull(), any(), any(), any(), any(),
             )
         } just Runs

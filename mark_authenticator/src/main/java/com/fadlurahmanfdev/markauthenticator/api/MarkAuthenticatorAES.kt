@@ -3,22 +3,22 @@ package com.fadlurahmanfdev.markauthenticator.api
 import android.content.Context
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.callback.EncryptV2AuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorAESV2Operation
+import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorAESOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
-import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorAESV2Operation
+import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorAESOperation
 
 /**
  * AES-256-GCM keys in Android KeyStore, protected by biometric authentication.
  */
-class MarkAuthenticatorAESV2 internal constructor(
-    private val operation: MarkAuthenticatorAESV2Operation,
+class MarkAuthenticatorAES internal constructor(
+    private val operation: MarkAuthenticatorAESOperation,
 ) {
 
     companion object {
-        /** Creates a [MarkAuthenticatorAESV2] instance. */
-        fun create(context: Context): MarkAuthenticatorAESV2 =
-            MarkAuthenticatorAESV2(DefaultMarkAuthenticatorAESV2Operation.create(context))
+        /** Creates a [MarkAuthenticatorAES] instance. */
+        fun create(context: Context): MarkAuthenticatorAES =
+            MarkAuthenticatorAES(DefaultMarkAuthenticatorAESOperation.create(context))
     }
 
     /**
@@ -85,7 +85,7 @@ class MarkAuthenticatorAESV2 internal constructor(
         subTitle: String?,
         description: String,
         negativeText: String,
-        callback: EncryptV2AuthenticationCallback,
+        callback: EncryptAuthenticationCallback,
         allowDeviceCredential: Boolean = false,
         confirmationRequired: Boolean = true,
     ) = operation.encrypt(

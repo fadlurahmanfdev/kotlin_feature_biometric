@@ -5,31 +5,31 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorRSAOAEPV2Operation
+import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorRSAOAEPOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
-import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorRSAOAEPV2Operation
+import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorRSAOAEPOperation
 
 /**
  * RSA-OAEP (SHA-256) decryption keys in Android KeyStore, protected by biometric authentication.
  * Android 15 or newer.
  */
 @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-class MarkAuthenticatorRSAOAEPV2 internal constructor(
-    private val operation: MarkAuthenticatorRSAOAEPV2Operation,
+class MarkAuthenticatorRSAOAEP internal constructor(
+    private val operation: MarkAuthenticatorRSAOAEPOperation,
 ) {
 
     companion object {
-        /** Creates a [MarkAuthenticatorRSAOAEPV2] instance. */
-        fun create(context: Context): MarkAuthenticatorRSAOAEPV2 =
-            MarkAuthenticatorRSAOAEPV2(DefaultMarkAuthenticatorRSAOAEPV2Operation.create(context))
+        /** Creates a [MarkAuthenticatorRSAOAEP] instance. */
+        fun create(context: Context): MarkAuthenticatorRSAOAEP =
+            MarkAuthenticatorRSAOAEP(DefaultMarkAuthenticatorRSAOAEPOperation.create(context))
     }
 
     /**
      * Generates a decryption key under [keyStoreAlias] and returns its public key (X.509 DER). Generation takes
      * seconds: call it off the main thread.
      *
-     * The authentication options are those of [MarkAuthenticatorAESV2.generateKey], and
-     * [attestationChallenge] is that of [MarkAuthenticatorECDSAV2.generateKey]. [keySize] is 2048, 3072 or
+     * The authentication options are those of [MarkAuthenticatorAES.generateKey], and
+     * [attestationChallenge] is that of [MarkAuthenticatorECDSA.generateKey]. [keySize] is 2048, 3072 or
      * 4096 bits. When the device cannot make it (StrongBox only makes 2048), [fallbackKeySize] is used;
      * `null` means fail instead.
      *
@@ -71,7 +71,7 @@ class MarkAuthenticatorRSAOAEPV2 internal constructor(
      * Decrypts [encryptedBytes] from [encrypt] with the key under [keyStoreAlias]. The plain text arrives on
      * [callback] as a UTF-8 `String`.
      *
-     * Prompting, [allowDeviceCredential] and [confirmationRequired] work as in [MarkAuthenticatorAESV2.encrypt].
+     * Prompting, [allowDeviceCredential] and [confirmationRequired] work as in [MarkAuthenticatorAES.encrypt].
      * Error codes: `KEY_PAIR_MISSING`, `KEY_PERMANENTLY_INVALIDATED`, `BAD_PADDING` for bytes this key cannot
      * open, a platform biometric error code, or `UNABLE_SECURE_AUTHENTICATE`.
      */
@@ -99,6 +99,6 @@ class MarkAuthenticatorRSAOAEPV2 internal constructor(
         confirmationRequired = confirmationRequired,
     )
 
-    /** Same as [MarkAuthenticatorECDSAV2.isBiometricChanged], for an RSA key. */
+    /** Same as [MarkAuthenticatorECDSA.isBiometricChanged], for an RSA key. */
     fun isBiometricChanged(keyStoreAlias: String): Boolean = operation.isBiometricChanged(keyStoreAlias)
 }

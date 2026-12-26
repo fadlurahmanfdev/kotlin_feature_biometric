@@ -10,21 +10,21 @@ import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.RSAKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorRSAPSSV2Operation
+import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorRSAPSSOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorMessageConstant
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
-internal class DefaultMarkAuthenticatorRSAPSSV2Operation(
+internal class DefaultMarkAuthenticatorRSAPSSOperation(
     private val rsaPss: CryptoVaultRSAPSSAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
-) : MarkAuthenticatorRSAPSSV2Operation {
+) : MarkAuthenticatorRSAPSSOperation {
 
     companion object {
-        fun create(context: Context): MarkAuthenticatorRSAPSSV2Operation =
-            DefaultMarkAuthenticatorRSAPSSV2Operation(
+        fun create(context: Context): MarkAuthenticatorRSAPSSOperation =
+            DefaultMarkAuthenticatorRSAPSSOperation(
                 rsaPss = CryptoVaultRSAPSSAndroidKeyStore.create(),
                 promptDataSource = AndroidPromptDataSource(context),
             )

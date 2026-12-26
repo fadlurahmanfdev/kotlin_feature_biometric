@@ -35,7 +35,7 @@ internal class AndroidPromptDataSource(
         }
     }
 
-    override fun authenticateV2(
+    override fun authenticate(
         activity: FragmentActivity,
         authenticator: Int,
         callback: BiometricPrompt.AuthenticationCallback,

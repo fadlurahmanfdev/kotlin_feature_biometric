@@ -50,9 +50,9 @@ interface WeakAuthenticationCallback : MarkAuthenticationCallback {
 }
 
 /**
- * Callback for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAESV2.encrypt].
+ * Callback for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES.encrypt].
  */
-interface EncryptV2AuthenticationCallback : MarkAuthenticationCallback {
+interface EncryptAuthenticationCallback : MarkAuthenticationCallback {
     /**
      * Called when authentication succeeds and encryption completed.
      *
@@ -63,7 +63,7 @@ interface EncryptV2AuthenticationCallback : MarkAuthenticationCallback {
 
 /**
  * Callback for AES decrypt flows
- * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAESV2.decrypt]).
+ * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES.decrypt]).
  *
  * Possible outcomes:
  * - [onSuccessAuthenticate] with plaintext
@@ -82,7 +82,7 @@ interface DecryptAuthenticationCallback : MarkAuthenticationCallback {
 
 /**
  * Callback for signing flows, such as
- * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorECDSAV2.sign].
+ * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorECDSA.sign].
  *
  * Possible outcomes:
  * - [onSuccessAuthenticate] with signature bytes

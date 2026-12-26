@@ -1,10 +1,10 @@
 package com.fadlurahmanfdev.markauthenticator.contracts
 
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
 
-/** Operation contract for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAOAEPV2]. */
-interface MarkAuthenticatorRSAOAEPV2Operation {
+/** Operation contract for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorECDSA]. */
+interface MarkAuthenticatorECDSAOperation {
     fun generateKey(
         keyStoreAlias: String,
         userAuthenticationValiditySeconds: Int,
@@ -12,25 +12,23 @@ interface MarkAuthenticatorRSAOAEPV2Operation {
         invalidatedByBiometricEnrollment: Boolean,
         strongBoxBacked: Boolean,
         unlockedDeviceRequired: Boolean,
-        keySize: Int,
-        fallbackKeySize: Int?,
         attestationChallenge: ByteArray?,
     ): ByteArray
 
-    fun encrypt(keyStoreAlias: String, plainText: String): ByteArray
-
-    fun decrypt(
+    fun sign(
         activity: FragmentActivity,
         keyStoreAlias: String,
-        encryptedBytes: ByteArray,
+        data: ByteArray,
         title: String,
         subTitle: String?,
         description: String,
         negativeText: String,
-        callback: DecryptAuthenticationCallback,
+        callback: SigningAuthenticationCallback,
         allowDeviceCredential: Boolean,
         confirmationRequired: Boolean,
     )
+
+    fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean
 
     fun isBiometricChanged(keyStoreAlias: String): Boolean
 }

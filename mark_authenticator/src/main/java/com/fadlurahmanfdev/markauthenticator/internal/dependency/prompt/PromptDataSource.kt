@@ -5,7 +5,7 @@ import androidx.fragment.app.FragmentActivity
 
 internal interface PromptDataSource {
     fun authenticate(request: PromptRequest)
-    fun authenticateV2(
+    fun authenticate(
         activity: FragmentActivity,
         authenticator: Int,
         callback: BiometricPrompt.AuthenticationCallback,
