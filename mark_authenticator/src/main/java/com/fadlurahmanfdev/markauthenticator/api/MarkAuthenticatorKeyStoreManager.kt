@@ -7,7 +7,7 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorKe
 
 /**
  * Android KeyStore key lifecycle for keys of any algorithm: [isKeyExist], [getKeyProtectionLevel],
- * [deleteKey].
+ * [getCertificate], [deleteKey].
  */
 class MarkAuthenticatorKeyStoreManager internal constructor(
     private val operation: MarkAuthenticatorKeyStoreManagerOperation,
@@ -34,6 +34,15 @@ class MarkAuthenticatorKeyStoreManager internal constructor(
      */
     fun getKeyProtectionLevel(keyStoreAlias: String): KeyProtectionLevel =
         operation.getKeyProtectionLevel(keyStoreAlias)
+
+    /**
+     * Returns the certificate (X.509 DER) of the key pair under [keyStoreAlias]. A secret key, such as an AES
+     * key, has none.
+     *
+     * Throws [MarkAuthenticatorException] with `SECRET_KEY_MISSING` when there is no certificate under the alias,
+     * or `UNABLE_FETCH_GET_SECRET_KEY` when it cannot be read.
+     */
+    fun getCertificate(keyStoreAlias: String): ByteArray = operation.getCertificate(keyStoreAlias)
 
     /**
      * Deletes the entry under [keyStoreAlias], of any key type. No-op when there is none. Data protected by the

@@ -1,6 +1,7 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtectionLevel
+import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyStoreManager
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
@@ -10,11 +11,15 @@ import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 
 internal class DefaultMarkAuthenticatorKeyStoreManagerOperation(
     private val keyStore: CryptoVaultKeyStoreManager,
+    private val certificateManager: CryptoVaultCertificateManager,
 ) : MarkAuthenticatorKeyStoreManagerOperation {
 
     companion object {
         fun create(): MarkAuthenticatorKeyStoreManagerOperation =
-            DefaultMarkAuthenticatorKeyStoreManagerOperation(CryptoVaultKeyStoreManager.create())
+            DefaultMarkAuthenticatorKeyStoreManagerOperation(
+                keyStore = CryptoVaultKeyStoreManager.create(),
+                certificateManager = CryptoVaultCertificateManager.create(),
+            )
     }
 
     override fun isKeyExist(keyStoreAlias: String): Boolean =
@@ -29,8 +34,14 @@ internal class DefaultMarkAuthenticatorKeyStoreManagerOperation(
         }
 
     override fun getKeyProtectionLevel(keyStoreAlias: String): KeyProtectionLevel =
+        read { keyStore.getKeyProtectionLevel(keyStoreAlias) }
+
+    override fun getCertificate(keyStoreAlias: String): ByteArray =
+        read { certificateManager.getCertificate(keyStoreAlias) }
+
+    private fun <T> read(block: () -> T): T =
         try {
-            keyStore.getKeyProtectionLevel(keyStoreAlias)
+            block()
         } catch (e: CryptoVaultException) {
             throw MarkAuthenticatorException(
                 code = if (e.code == CryptoVaultErrorCode.KEY_NOT_FOUND) {
