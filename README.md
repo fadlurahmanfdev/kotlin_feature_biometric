@@ -1,317 +1,246 @@
 # Mark Authenticator
 
-Android Kotlin library for biometric / device-credential authentication and KeyStore-backed AES encrypt-decrypt and signing-verify flows.
+## 🙏 Support Me
 
-**minSdk:** 24
+If you find my apps, libraries, or plugins helpful and would like to support their development and maintenance, you can consider buying me a coffee:
 
-## Modules / entry points
+- 🌍 [Support me on Ko-fi (Global)](https://ko-fi.com/fadlurahmanfdev)
+- 🇮🇩 [Dukung saya di Trakteer (Indonesia)](https://trakteer.id/fadlurahmanfdev/tip)
 
-| Class | Purpose |
-|-------|---------|
-| `MarkAuthenticator` | Hardware support, enrollment, status checks, weak biometric / device-credential prompts (presence only) |
-| `MarkAuthenticatorAES` | AES-256-GCM key + biometric encrypt / decrypt |
-| `MarkAuthenticatorECDSA` | ECDSA P-256 key + biometric sign, verify |
-| `MarkAuthenticatorED25519` | Ed25519 key + biometric sign, verify (Android 13+) |
-| `MarkAuthenticatorRSAOAEP` | RSA-OAEP key + encrypt, biometric decrypt (Android 15+) |
-| `MarkAuthenticatorRSAPSS` | RSA-PSS key + biometric sign, verify |
-| `MarkAuthenticatorKeyStoreManager` | Key exists, protection level, delete |
+---
+
+Mark Authenticator is a Kotlin library for biometric authentication on Android. It can check what a device supports, show a biometric or screen lock prompt, and encrypt or sign with keys that stay in Android Keystore.
+
+| Class | What it does | Android |
+|-------|--------------|---------|
+| `MarkAuthenticator` | Support and enrollment checks, prompts without a key | 7.0+ |
+| `MarkAuthenticatorAES` | AES-256-GCM encrypt and decrypt | 7.0+ |
+| `MarkAuthenticatorECDSA` | ECDSA P-256 sign and verify | 7.0+ |
+| `MarkAuthenticatorED25519` | Ed25519 sign and verify | 13+ |
+| `MarkAuthenticatorRSAOAEP` | RSA-OAEP encrypt and decrypt | 15+ |
+| `MarkAuthenticatorRSAPSS` | RSA-PSS sign and verify | 7.0+ |
+| `MarkAuthenticatorKeyStoreManager` | Look up and delete keys, read certificates | 7.0+ |
 
 ## Install
 
 ```kotlin
 dependencies {
-    implementation("com.fadlurahmanfdev:mark_authenticator:<version>")
+    implementation("com.fadlurahmanfdev:mark-authenticator:0.0.1")
 }
 ```
 
-## Initialize
+## Requirements
+
+These come from Android and the underlying libraries, so they apply to every app. [AGENTS.md](AGENTS.md) has the full list.
+
+- `minSdk` 24.
+- The screen that shows a prompt must be a `FragmentActivity` (`AppCompatActivity` is one).
+- The key classes need an enrolled strong biometric, or a screen lock if the key allows the device credential.
+
+## Flows
+
+Every example below runs inside a `FragmentActivity`. The steps shown are one way to order them; your app can do it differently. Keys are generated once, and generating again under a taken alias throws.
+
+The defaults ask for a strong biometric on every use and invalidate the key when a new biometric is enrolled.
+
+### Check the device and show a prompt
+
+These prompts confirm the user is present. No key is involved.
 
 ```kotlin
-val authenticator = MarkAuthenticator.create(context)
-val aes = MarkAuthenticatorAES.create(context)
+val authenticator = MarkAuthenticator.create(this)
+
+if (authenticator.canAuthenticate(MarkAuthenticatorMethod.BIOMETRIC)) {
+    authenticator.authenticateBiometric(
+        activity = this,
+        title = "Sign in",
+        subTitle = null,
+        description = "Authenticate to continue",
+        negativeText = "Cancel",
+        confirmationRequired = true,
+        callback = object : WeakAuthenticationCallback {
+            override fun onSuccessAuthenticate() {}
+            override fun onFailedAuthenticate() {}
+            override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
+        },
+    )
+}
+```
+
+`authenticateDeviceCredential` takes the same arguments and asks for the PIN, pattern or password. It needs Android 11 or newer and throws `IllegalArgumentException` on older versions.
+
+Other checks: `isDeviceSupportFingerprint()`, `isDeviceSupportFaceAuth()`, `isDeviceSupportBiometric()`, `isBiometricEnrolled()`, `isDeviceCredentialEnrolled()`, `isSupportStrongBox()`, `checkAuthenticatorStatus(method)` and `checkSecureAuthentication()`.
+
+### Encrypt and decrypt with AES
+
+```kotlin
 val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
-val ecdsa = MarkAuthenticatorECDSA.create(context)
-```
+val aes = MarkAuthenticatorAES.create(this)
 
----
-
-## 1. `MarkAuthenticator` — capability & enrollment
-
-### Hardware support
-
-#### `isDeviceSupportFingerprint()`
-
-Checks fingerprint hardware/feature support.
-
-**Possible values:** `true` / `false`
-
-**Related:** `isDeviceSupportFaceAuth()`, `isDeviceSupportBiometric()`, `isBiometricEnrolled()`
-
-```kotlin
-val supported = authenticator.isDeviceSupportFingerprint()
-```
-
-#### `isDeviceSupportFaceAuth()`
-
-Checks face-auth feature support (including some OEM face features).
-
-**Possible values:** `true` / `false`
-
-**Related:** `isDeviceSupportFingerprint()`, `isDeviceSupportBiometric()`
-
-```kotlin
-val supported = authenticator.isDeviceSupportFaceAuth()
-```
-
-#### `isDeviceSupportBiometric()`
-
-`true` when fingerprint and/or face is supported.
-
-**Possible values:** `true` / `false`
-
-**Related:** `isBiometricEnrolled()`, `canAuthenticate(BIOMETRIC)`, `MarkAuthenticator.authenticateBiometric()`
-
-```kotlin
-val supported = authenticator.isDeviceSupportBiometric()
-```
-
-### Enrollment
-
-#### `isBiometricEnrolled()`
-
-Whether weak biometric can be used now (`status == SUCCESS`).
-
-**Possible values:** `true` / `false`
-
-**Related:** `checkAuthenticatorStatus(BIOMETRIC)`, `MarkAuthenticator.authenticateBiometric()`
-
-```kotlin
-val enrolled = authenticator.isBiometricEnrolled()
-```
-
-#### `isDeviceCredentialEnrolled()`
-
-Whether PIN/pattern/password is enrolled.
-
-**Possible values:** `true` / `false`
-
-**Related:** `canAuthenticate(DEVICE_CREDENTIAL)`, `MarkAuthenticator.authenticateDeviceCredential()`
-
-```kotlin
-val enrolled = authenticator.isDeviceCredentialEnrolled()
-```
-
-### Status helpers
-
-#### `checkAuthenticatorStatus(method)`
-
-Normalized status for a method.
-
-**Possible `method` values:**
-- `MarkAuthenticatorMethod.BIOMETRIC`
-- `MarkAuthenticatorMethod.DEVICE_CREDENTIAL`
-
-**Possible return values (`MarkAuthenticationStatus`):**
-- `SUCCESS`
-- `NO_HARDWARE`
-- `UNAVAILABLE`
-- `NONE_ENROLLED`
-- `SECURITY_UPDATE_REQUIRED`
-- `UNKNOWN`
-
-**Related:** `canAuthenticate()`, `isBiometricEnrolled()`, `isDeviceCredentialEnrolled()`
-
-```kotlin
-val status = authenticator.checkAuthenticatorStatus(MarkAuthenticatorMethod.BIOMETRIC)
-```
-
-#### `checkSecureAuthentication()`
-
-Status for **strong** biometric (needed by key-bound crypto prompts).
-
-**Possible return values:** same as `checkAuthenticatorStatus`
-
-**Related:** `MarkAuthenticatorAES.encrypt()`, `MarkAuthenticatorAES.decrypt()`, `MarkAuthenticatorECDSA.sign()`
-
-```kotlin
-val strongStatus = authenticator.checkSecureAuthentication()
-```
-
-#### `canAuthenticate(method)`
-
-Shortcut for `checkAuthenticatorStatus(method) == SUCCESS`.
-
-**Possible `method` values:** `BIOMETRIC` / `DEVICE_CREDENTIAL`  
-**Possible return values:** `true` / `false`
-
-**Related:** `checkAuthenticatorStatus()`, prompt APIs on `MarkAuthenticator`
-
-```kotlin
-val canBio = authenticator.canAuthenticate(MarkAuthenticatorMethod.BIOMETRIC)
-```
-
----
-
-## 2. `MarkAuthenticator` — weak prompts (presence only)
-
-### Prompt authentication
-
-#### `authenticateBiometric(...)`
-
-Shows weak biometric prompt. Does **not** bind to KeyStore crypto.
-
-**Possible `confirmationRequired`:** `true` / `false`
-
-**Possible callback outcomes (`WeakAuthenticationCallback`):**
-- `onSuccessAuthenticate()`
-- `onFailedAuthenticate()`
-- `onCanceled()`
-- `onErrorAuthenticate(MarkAuthenticatorException)`
-
-**Related:**
-- Before: `MarkAuthenticator.canAuthenticate(BIOMETRIC)` / `isBiometricEnrolled()`
-- Strong crypto: `MarkAuthenticatorAES.encrypt()`, `MarkAuthenticatorECDSA.sign()`
-
-```kotlin
-authenticator.authenticateBiometric(
-    activity = this,
-    title = "Sign In",
-    subTitle = null,
-    description = "Authenticate to continue",
-    negativeText = "Cancel",
-    confirmationRequired = true,
-    callback = object : WeakAuthenticationCallback {
-        override fun onSuccessAuthenticate() {}
-        override fun onFailedAuthenticate() {}
-        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
-    },
-)
-```
-
-#### `authenticateDeviceCredential(...)`
-
-Shows PIN/pattern/password prompt.
-
-**Possible `confirmationRequired`:** `true` / `false`  
-**Possible callback outcomes:** same as `authenticateBiometric`
-
-**Related:**
-- Before: `MarkAuthenticator.isDeviceCredentialEnrolled()` / `canAuthenticate(DEVICE_CREDENTIAL)`
-
-```kotlin
-authenticator.authenticateDeviceCredential(
-    activity = this,
-    title = "Unlock",
-    subTitle = null,
-    description = "Enter device credential",
-    negativeText = "Cancel",
-    confirmationRequired = true,
-    callback = object : WeakAuthenticationCallback {
-        override fun onSuccessAuthenticate() {}
-        override fun onFailedAuthenticate() {}
-        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
-    },
-)
-```
-
-### Hardware helper
-
-#### `isSupportStrongBox()`
-
-Whether StrongBox-backed KeyStore is available.
-
-**Possible values:** `true` / `false`
-
-**Related:** `MarkAuthenticatorAES.generateKey(strongBoxBacked = ...)`, `MarkAuthenticatorECDSA.generateKey(strongBoxBacked = ...)`
-
-```kotlin
-val strongBox = authenticator.isSupportStrongBox()
-```
-
----
-
-## 3. `MarkAuthenticatorAES` — encrypt / decrypt
-
-**Flow:** `generateKey` → `encrypt` → `decrypt`. Platform requirements are listed in [AGENTS.md](AGENTS.md).
-
-```kotlin
-if (!keyStoreManager.isKeyExist("login_aes_key")) {
-    // Defaults: authenticate on every use, biometric only.
-    aes.generateKey(keyStoreAlias = "login_aes_key")
-}
+if (!keyStoreManager.isKeyExist("aes_key")) aes.generateKey("aes_key")
 
 aes.encrypt(
     activity = this,
-    keyStoreAlias = "login_aes_key",
-    plainText = "PASSW0RD",
-    aad = "com.example/v1/login".toByteArray(), // optional; decrypt needs the same bytes
+    keyStoreAlias = "aes_key",
+    plainText = "secret",
     title = "Encrypt",
     subTitle = null,
     description = "Authenticate to encrypt",
     negativeText = "Cancel",
     callback = object : EncryptAuthenticationCallback {
         override fun onSuccessAuthenticate(encryptedBytes: ByteArray) {
-            // keep encryptedBytes for decrypt
+            // Store encryptedBytes. To read it back:
+            aes.decrypt(
+                activity = this@MainActivity,
+                keyStoreAlias = "aes_key",
+                encryptedBytes = encryptedBytes,
+                title = "Decrypt",
+                subTitle = null,
+                description = "Authenticate to decrypt",
+                negativeText = "Cancel",
+                callback = object : DecryptAuthenticationCallback {
+                    override fun onSuccessAuthenticate(plainText: String) {}
+                    override fun onFailedAuthenticate() {}
+                    override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
+                },
+            )
         }
+
         override fun onFailedAuthenticate() {}
         override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
     },
 )
 ```
 
-`decrypt` takes the same arguments with `encryptedBytes` instead of `plainText`, and a `DecryptAuthenticationCallback` that receives the plain text.
-
-`keyStoreManager.deleteKey("login_aes_key")` removes the key.
-
----
-
-## Callback outcomes (all prompt APIs)
-
-| Callback method | Meaning |
-|-----------------|---------|
-| success overload | Operation completed |
-| `onFailedAuthenticate()` | Retryable biometric mismatch |
-| `onCanceled()` | User/system canceled |
-| `onErrorAuthenticate(exception)` | Terminal error |
-
-Applies to: `authenticateBiometric`, `authenticateDeviceCredential`, `encrypt`, `decrypt`, `sign`.
-
----
-
-## Error handling
-
-Failures use `MarkAuthenticatorException(code, message, cause)`.
-
-**Possible library `code` values:**
-- `KEY_PAIR_MISSING`
-- `KEY_PAIR_ALREADY_EXIST`
-- `UNABLE_FETCH_GET_SECRET_KEY`
-- `SECRET_KEY_MISSING`
-- `SECRET_KEY_ALREADY_EXIST`
-- `UNABLE_SECURE_AUTHENTICATE`
-- `KEY_PERMANENTLY_INVALIDATED`
-- `UNABLE_TO_DELETE_SECRET_KEY`
-- `BAD_PADDING`
-- platform biometric error codes as strings (from `BiometricPrompt`)
+### Sign and verify with ECDSA
 
 ```kotlin
-override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
+val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
+val ecdsa = MarkAuthenticatorECDSA.create(this)
+
+if (!keyStoreManager.isKeyExist("ecdsa_key")) {
+    val publicKey = ecdsa.generateKey("ecdsa_key") // register it with your server
+}
+
+val data = "challenge-from-server".toByteArray()
+
+ecdsa.sign(
+    activity = this,
+    keyStoreAlias = "ecdsa_key",
+    data = data,
+    title = "Sign",
+    subTitle = null,
+    description = "Authenticate to sign",
+    negativeText = "Cancel",
+    callback = object : SigningAuthenticationCallback {
+        override fun onSuccessAuthenticate(signatureBytes: ByteArray) {
+            // Send it to your server, or check it here. No prompt.
+            val isValid = ecdsa.verify("ecdsa_key", data, signatureBytes)
+        }
+
+        override fun onFailedAuthenticate() {}
+        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
+    },
+)
+```
+
+The signature is 64 raw bytes (`r | s`). A verifier that expects DER needs to convert it.
+
+### Sign with Ed25519 or RSA-PSS
+
+`MarkAuthenticatorED25519` and `MarkAuthenticatorRSAPSS` have the same `generateKey`, `sign` and `verify` functions as ECDSA.
+
+```kotlin
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    val ed25519 = MarkAuthenticatorED25519.create(this)
+}
+
+val rsaPss = MarkAuthenticatorRSAPSS.create(this)
+```
+
+- Ed25519 returns a raw 32-byte public key and signs at most 16 KiB at once. Not every device can make these keys.
+- RSA key generation takes seconds, so call it off the main thread.
+
+### Encrypt and decrypt with RSA-OAEP
+
+Encryption uses the public key and shows no prompt. Only decryption asks the user to authenticate.
+
+```kotlin
+if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+    val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
+    val rsa = MarkAuthenticatorRSAOAEP.create(this)
+
+    thread { // key generation takes seconds
+        if (!keyStoreManager.isKeyExist("rsa_key")) rsa.generateKey("rsa_key")
+        val encryptedBytes = rsa.encrypt("rsa_key", "secret")
+
+        runOnUiThread {
+            rsa.decrypt(
+                activity = this,
+                keyStoreAlias = "rsa_key",
+                encryptedBytes = encryptedBytes,
+                title = "Decrypt",
+                subTitle = null,
+                description = "Authenticate to decrypt",
+                negativeText = "Cancel",
+                callback = object : DecryptAuthenticationCallback {
+                    override fun onSuccessAuthenticate(plainText: String) {}
+                    override fun onFailedAuthenticate() {}
+                    override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
+                },
+            )
+        }
+    }
+}
+```
+
+With the default 3072-bit key, the text can be at most 318 bytes. For more data, encrypt it with AES and use RSA only for the AES key.
+
+### Manage keys
+
+```kotlin
+val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
+
+if (keyStoreManager.isKeyExist("ecdsa_key")) {
+    val level = keyStoreManager.getKeyProtectionLevel("ecdsa_key") // for example StrongBox
+    val chain = keyStoreManager.getCertificateChain("ecdsa_key") // not for AES keys
+    keyStoreManager.deleteKey("ecdsa_key")
+}
+```
+
+Each key class also has `isBiometricChanged(alias)`. It returns `true` when Android has invalidated the key; delete it and generate a new one.
+
+## Handle errors
+
+A prompt reports to its callback:
+
+| Function | Meaning |
+|----------|---------|
+| `onSuccessAuthenticate` | Done |
+| `onFailedAuthenticate()` | Biometric not recognized; the user can try again |
+| `onCanceled()` | The user or system closed the prompt (optional to override) |
+| `onErrorAuthenticate(exception)` | The operation failed |
+
+Functions without a prompt, such as `generateKey` and `verify`, throw `MarkAuthenticatorException` instead. Branch on its `code`:
+
+```kotlin
+fun handle(exception: MarkAuthenticatorException) {
     when (exception.code) {
-        "SECRET_KEY_MISSING", "KEY_PAIR_MISSING" -> { /* generate key first */ }
-        "KEY_PERMANENTLY_INVALIDATED" -> { /* delete + regenerate + re-enroll */ }
+        "SECRET_KEY_MISSING", "KEY_PAIR_MISSING" -> { /* generate a key */ }
+        "KEY_PERMANENTLY_INVALIDATED" -> { /* delete the key and generate a new one */ }
         else -> { /* log exception.message */ }
     }
 }
 ```
 
----
+The other codes are listed in the documentation of `MarkAuthenticatorException`.
 
-## Quick related-function map
+## Recommendations
 
-| You want to… | Call in order |
-|--------------|---------------|
-| Weak biometric login | `authenticator.canAuthenticate(BIOMETRIC)` → `authenticator.authenticateBiometric` |
-| Device credential unlock | `authenticator.isDeviceCredentialEnrolled()` → `authenticator.authenticateDeviceCredential` |
-| Encrypt local secret | `aes.generateKey` → `aes.encrypt` → later `aes.decrypt` |
-| Sign a challenge | `ecdsa.generateKey` → `ecdsa.sign` → `ecdsa.verify` (or verify on server with public key) |
-| Recover after biometric change | `isBiometricChanged` → `deleteKey` → `generateKey` → re-run crypto / re-register public key |
+These are good practice, and the library does not force them on your app.
+
+- Keep the default of authenticating on every use for high-value data.
+- Verify signatures on your server, and sign a single-use challenge so a signature cannot be replayed.
+- With AES, pass `aad` (the same bytes to `encrypt` and `decrypt`) to tie a payload to its purpose.
+
+The [example app](app/src/main/java/com/fadlurahmanfdev/example) shows each feature on a device.
