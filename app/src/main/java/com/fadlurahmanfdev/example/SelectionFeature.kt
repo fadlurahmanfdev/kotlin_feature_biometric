@@ -51,6 +51,12 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
+            action = FeatureAction.RSA,
+            title = "RSA",
+            description = "RSA examples.",
+        ),
+        FeatureModel(
+            featureIcon = R.drawable.baseline_developer_mode_24,
             action = FeatureAction.SUPPORT_FINGERPRINT,
             title = "Is Device Support Fingerprint?",
             description = "Checks if fingerprint hardware is available.",
@@ -308,6 +314,10 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
 
             FeatureAction.ECDSA -> {
                 startActivity(Intent(this, EcdsaFeatureActivity::class.java))
+            }
+
+            FeatureAction.RSA -> {
+                startActivity(Intent(this, RsaFeatureActivity::class.java))
             }
 
             FeatureAction.SIGNING -> {

@@ -57,3 +57,23 @@ Not covered yet: verifying with another party's public key (`CryptoVaultECDSA.ve
 Flow (the app's choice, as in the example): generate key, sign, verify.
 
 Best practice (the app's choice): register the public key with the server and verify there; sign a flow label, version and a single-use challenge; use attestation when the server needs proof of hardware.
+
+## RSA V2 (`MarkAuthenticatorRSAOAEPV2`, `MarkAuthenticatorRSAPSSV2`)
+
+Platform and library requirements (every app):
+
+- The API level, libraries, `FragmentActivity`, enrollment, prompting and device credential limits of AES V2.
+- One key has one purpose: OAEP decryption (`MarkAuthenticatorRSAOAEPV2`) or PSS signing (`MarkAuthenticatorRSAPSSV2`). Do not share an alias between them.
+- OAEP needs Android 15 (API 35). PSS works from API 24.
+- SHA-256 only, for the digest and MGF1. OAEP has an empty label and no `aad`; PSS has a 32 byte salt.
+- Key size 2048, 3072 (default) or 4096. StrongBox only makes 2048, which `fallbackKeySize` covers.
+- OAEP encrypts at most `key bytes - 66` bytes. PSS signs at most 16 MiB.
+- `encrypt` and `verify` use the public key, so there is no prompt.
+
+Deliberately not passed through: a key without user authentication.
+
+Not covered yet: another party's public key (`CryptoVaultRSAOAEP.encrypt`, `CryptoVaultRSAPSS.verify`).
+
+Flow (the app's choice): generate key, then encrypt and decrypt, or sign and verify.
+
+Best practice (the app's choice): use ECDSA rather than RSA for signing unless a server requires RSA; for data larger than a key, encrypt it with AES and only the AES key with RSA.

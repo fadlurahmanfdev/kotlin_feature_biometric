@@ -92,7 +92,7 @@ interface SigningAuthenticationCallback : MarkAuthenticationCallback {
     /**
      * Called when strong biometric succeeds and signing completed.
      *
-     * @param signatureBytes raw ECDSA signature bytes (encode for transport if needed).
+     * @param signatureBytes signature bytes as the algorithm produces them (encode for transport if needed).
      */
     fun onSuccessAuthenticate(
         signatureBytes: ByteArray,
