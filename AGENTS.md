@@ -1,5 +1,15 @@
 # Agent rules
 
+## Project
+
+An Android Kotlin library for biometric authentication:
+
+- Check whether the device supports fingerprint, face or any biometric.
+- Check whether a biometric or a device credential is enrolled.
+- Check whether the device can currently do strong biometric authentication with cryptography.
+- Detect a biometric change while decrypting data.
+- Encrypt data with a key protected by biometric authentication.
+
 ## Keep three things apart
 
 Sort every point about a feature into one of these, and label it as such in docs, reviews and answers.
@@ -19,6 +29,39 @@ Sort every point about a feature into one of these, and label it as such in docs
 - Every option of `generateKey` MUST work with the operations that use the key. If `generateKey` accepts it, `encrypt` and `decrypt` (or sign) must be able to use that key, or the docs must say which platform limit prevents it.
 - Before calling a feature done, compare its parameters with those of the platform and library calls it makes (`KeyGenParameterSpec`, `BiometricPrompt.PromptInfo`, the crypto_vault method). Each one is passed through, or listed below with the reason it is not.
 - Do not present a best practice or a flow as a requirement. If it is unclear which one a point is, ask: does it fail on the platform or in the library without it? If yes, it is a requirement.
+
+## Working agreements
+
+- Keep backward compatibility. Ask before introducing a breaking change.
+- Follow existing repository patterns first. Prefer scalable and maintainable solutions.
+- Do not generate placeholder implementations or fake production logic.
+
+## Code
+
+- Use clean architecture and SOLID principles.
+- Give API functions and models simple names that are easy to remember. Prefer the maintainer's own names.
+- Add KDoc to every public API and every model the consumer uses.
+- An exception carries a minimal set of fields: `code: String`, `message: String`, `cause: Throwable`.
+- Package layout: `api`, `core`, `domain`, `internal`. `api` depends on `core`, `domain` and `internal`. `internal` depends on `core` and `domain`. `core` and `domain` are independent. (Today the packages are `api`, `contracts`, `callback`, `enums`, `exception` and `internal`.)
+
+## Documentation and tests
+
+- `README.md` is the documentation. Document every public class, API and model, and update it when one changes.
+- Update the unit or instrumented tests when the library implementation changes.
+- For formatting, static analysis and dependency scanning, see `DEVELOPMENT.md`.
+
+## Example app
+
+- `app/` shows how to use the library.
+- One feature selection activity simulates the flow of the app.
+- Show results on screen in a text view, not only in the log.
+
+## CI/CD
+
+- Use GitHub workflows under `.github/workflows`, with the existing variables and secrets.
+- Run tests on every pull request to `master` and every push to `master`.
+- Deploy to Maven Central from a `v*` tag, in this order: test, deploy, create the release.
+- Release notes list the commits since the previous tag, or the last 10 commits.
 
 ## AES (`MarkAuthenticatorAES`)
 
