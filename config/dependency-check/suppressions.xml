@@ -67,4 +67,34 @@
         <cve>CVE-2020-29582</cve>
     </suppress>
 
+    <!-- base="true": the scan does not cover this dependency today, so the rule must not fail the build as unused. -->
+    <suppress base="true" until="2027-06-30">
+        <notes><![CDATA[
+            Accepted risk. Build tooling dependency, not shipped in mark-authenticator.
+            https://github.com/fadlurahmanfdev/kotlin_feature_biometric/security/dependabot/57
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.bouncycastle/bcprov-jdk18on@.*$</packageUrl>
+        <cve>CVE-2026-8763</cve>
+    </suppress>
+
+    <!-- base="true": the scan does not cover this dependency today, so the rule must not fail the build as unused. -->
+    <suppress base="true" until="2027-06-30">
+        <notes><![CDATA[
+            Accepted risk. Build tooling dependency, not shipped in mark-authenticator.
+            https://github.com/fadlurahmanfdev/kotlin_feature_biometric/security/dependabot/42
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.bouncycastle/bcprov-jdk18on@.*$</packageUrl>
+        <cve>CVE-2025-14813</cve>
+    </suppress>
+
+    <!-- base="true": the scan does not cover this dependency today, so the rule must not fail the build as unused. -->
+    <suppress base="true" until="2027-06-30">
+        <notes><![CDATA[
+            Accepted risk. Build tooling dependency, not shipped in mark-authenticator.
+            https://github.com/fadlurahmanfdev/kotlin_feature_biometric/security/dependabot/56
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/io\.netty/netty-handler@.*$</packageUrl>
+        <cve>CVE-2026-75595</cve>
+    </suppress>
+
 </suppressions>
