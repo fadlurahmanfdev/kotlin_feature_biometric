@@ -3,6 +3,7 @@ package com.fadlurahmanfdev.markauthenticator.internal
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.RequiresApi
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
@@ -138,46 +139,50 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
     }
 
     /** Status for one type. Below Android 11 it falls back to fingerprint and screen lock checks. */
-    private fun checkAuthenticatorStatusByType(type: MarkAuthenticationType): MarkAuthenticationStatus {
+    private fun checkAuthenticatorStatusByType(type: MarkAuthenticationType): MarkAuthenticationStatus =
         if (capabilityDataSource.sdkInt >= Build.VERSION_CODES.R) {
-            val androidAuthenticator =
-                when (type) {
-                    MarkAuthenticationType.BIOMETRIC_WEAK ->
-                        PlatformBiometricManager.Authenticators.BIOMETRIC_WEAK
-
-                    MarkAuthenticationType.BIOMETRIC_STRONG ->
-                        PlatformBiometricManager.Authenticators.BIOMETRIC_STRONG
-
-                    MarkAuthenticationType.DEVICE_CREDENTIAL ->
-                        PlatformBiometricManager.Authenticators.DEVICE_CREDENTIAL
-                }
-
-            val status =
-                capabilityDataSource.canAuthenticate(androidAuthenticator)
-                    ?: return MarkAuthenticationStatus.UNKNOWN
-
-            return when (status) {
-                PlatformBiometricManager.BIOMETRIC_SUCCESS -> MarkAuthenticationStatus.SUCCESS
-                PlatformBiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> MarkAuthenticationStatus.NO_HARDWARE
-                PlatformBiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> MarkAuthenticationStatus.UNAVAILABLE
-                PlatformBiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> MarkAuthenticationStatus.NONE_ENROLLED
-                PlatformBiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED ->
-                    MarkAuthenticationStatus.SECURITY_UPDATE_REQUIRED
-
-                else -> MarkAuthenticationStatus.UNKNOWN
-            }
+            platformStatus(type)
+        } else {
+            legacyStatus(type)
         }
 
-        // minSdk is 24 (N); pre-M UNSUPPORTED_OS_VERSION path is unreachable.
-        return when (type) {
-            MarkAuthenticationType.BIOMETRIC_WEAK ->
-                when {
-                    !isDeviceSupportBiometric() -> MarkAuthenticationStatus.NO_HARDWARE
-                    capabilityDataSource.hasEnrolledFingerprints() -> MarkAuthenticationStatus.SUCCESS
-                    else -> MarkAuthenticationStatus.NONE_ENROLLED
-                }
+    /** Asks Android's `BiometricManager` (Android 11 or newer). */
+    @RequiresApi(Build.VERSION_CODES.R)
+    private fun platformStatus(type: MarkAuthenticationType): MarkAuthenticationStatus {
+        val androidAuthenticator =
+            when (type) {
+                MarkAuthenticationType.BIOMETRIC_WEAK ->
+                    PlatformBiometricManager.Authenticators.BIOMETRIC_WEAK
 
-            MarkAuthenticationType.BIOMETRIC_STRONG ->
+                MarkAuthenticationType.BIOMETRIC_STRONG ->
+                    PlatformBiometricManager.Authenticators.BIOMETRIC_STRONG
+
+                MarkAuthenticationType.DEVICE_CREDENTIAL ->
+                    PlatformBiometricManager.Authenticators.DEVICE_CREDENTIAL
+            }
+
+        val status =
+            capabilityDataSource.canAuthenticate(androidAuthenticator)
+                ?: return MarkAuthenticationStatus.UNKNOWN
+
+        return when (status) {
+            PlatformBiometricManager.BIOMETRIC_SUCCESS -> MarkAuthenticationStatus.SUCCESS
+            PlatformBiometricManager.BIOMETRIC_ERROR_NO_HARDWARE -> MarkAuthenticationStatus.NO_HARDWARE
+            PlatformBiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE -> MarkAuthenticationStatus.UNAVAILABLE
+            PlatformBiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED -> MarkAuthenticationStatus.NONE_ENROLLED
+            PlatformBiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED ->
+                MarkAuthenticationStatus.SECURITY_UPDATE_REQUIRED
+
+            else -> MarkAuthenticationStatus.UNKNOWN
+        }
+    }
+
+    /** The answer below Android 11, where weak and strong biometric both mean an enrolled fingerprint. */
+    private fun legacyStatus(type: MarkAuthenticationType): MarkAuthenticationStatus =
+        when (type) {
+            MarkAuthenticationType.BIOMETRIC_WEAK,
+            MarkAuthenticationType.BIOMETRIC_STRONG,
+            ->
                 when {
                     !isDeviceSupportBiometric() -> MarkAuthenticationStatus.NO_HARDWARE
                     capabilityDataSource.hasEnrolledFingerprints() -> MarkAuthenticationStatus.SUCCESS
@@ -191,7 +196,6 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
                     MarkAuthenticationStatus.NONE_ENROLLED
                 }
         }
-    }
 
     override fun checkAuthenticatorStatus(method: MarkAuthenticatorMethod): MarkAuthenticationStatus {
         return when (method) {
