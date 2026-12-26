@@ -68,7 +68,7 @@ Sort every point about a feature into one of these, and label it as such in docs
 Platform and library requirements (every app):
 
 - Android API 24 or higher (the module's `minSdk`).
-- `androidx.biometric` and `crypto_vault` (see `mark_authenticator/build.gradle.kts`).
+- `androidx.biometric` and `crypto_vault` (see `mark-authenticator/build.gradle.kts`).
 - A `FragmentActivity`, because `BiometricPrompt` needs one.
 - An enrolled strong biometric, or a screen lock when the key and the prompt allow the device credential.
 - A key with `0` seconds is prompted on every use through `CryptoObject`. A timed key is prompted only when its window has passed.

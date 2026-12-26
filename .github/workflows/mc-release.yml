@@ -65,7 +65,7 @@ jobs:
           echo "---------------------------||---------------------------"
           echo "---------------------------||---------------------------"
           echo "---------------------------||---------------------------"
-          ./gradlew :mark_authenticator:publishMavenPublicationToMavenCentralRepository
+          ./gradlew :mark-authenticator:publishMavenPublicationToMavenCentralRepository
       - name: Create Release From TAG
         uses: actions/create-release@v1
         env:

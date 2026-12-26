@@ -22,4 +22,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Mark Authenticator"
 include(":app")
-include(":mark_authenticator")
+include(":mark-authenticator")
