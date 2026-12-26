@@ -18,6 +18,7 @@ enum class FeatureAction {
     DELETE_KEY,
     LOAD_KEY_PAIR_CERTIFICATE_CHAIN,
     AES,
+    ECDSA,
     SIGNING,
     VERIFY,
 }

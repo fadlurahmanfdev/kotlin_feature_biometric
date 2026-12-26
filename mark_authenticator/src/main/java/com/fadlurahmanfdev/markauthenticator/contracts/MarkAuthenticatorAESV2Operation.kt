@@ -47,4 +47,6 @@ interface MarkAuthenticatorAESV2Operation {
         allowDeviceCredential: Boolean,
         confirmationRequired: Boolean,
     )
+
+    fun isBiometricChanged(keyStoreAlias: String): Boolean
 }

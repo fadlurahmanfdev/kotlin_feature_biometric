@@ -134,4 +134,16 @@ class MarkAuthenticatorAESV2 internal constructor(
         allowDeviceCredential = allowDeviceCredential,
         confirmationRequired = confirmationRequired,
     )
+
+    /**
+     * Returns `true` when Android permanently invalidated the key under [keyStoreAlias]: delete it and generate
+     * a new one. There is no prompt.
+     *
+     * This happens when a new biometric is enrolled (or all are removed), for a `0` second, biometric only key
+     * generated with `invalidatedByBiometricEnrollment = true`, and when the screen lock is removed. Other keys
+     * do not report enrollment changes.
+     *
+     * Throws [MarkAuthenticatorException] with `SECRET_KEY_MISSING` when there is no key.
+     */
+    fun isBiometricChanged(keyStoreAlias: String): Boolean = operation.isBiometricChanged(keyStoreAlias)
 }

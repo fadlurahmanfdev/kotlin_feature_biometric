@@ -31,6 +31,7 @@ class AesFeatureActivity : AppCompatActivity() {
         markAuthenticatorAES = MarkAuthenticatorAESV2.create(this)
 
         findViewById<Button>(R.id.btnGenerateKey).setOnClickListener { generateKey() }
+        findViewById<Button>(R.id.btnBiometricChanged).setOnClickListener { isBiometricChanged() }
         findViewById<Button>(R.id.btnEncrypt).setOnClickListener { encrypt() }
         findViewById<Button>(R.id.btnDecrypt).setOnClickListener { decrypt() }
     }
@@ -124,6 +125,15 @@ class AesFeatureActivity : AppCompatActivity() {
                 }
             },
         )
+    }
+
+    private fun isBiometricChanged() {
+        log("isBiometricChanged(keyStoreAlias = $keyStoreAlias)")
+        try {
+            log("success: ${markAuthenticatorAES.isBiometricChanged(keyStoreAlias)}")
+        } catch (e: MarkAuthenticatorException) {
+            log("error: ${e.code} (${e.message})")
+        }
     }
 
     private fun log(message: String) {
