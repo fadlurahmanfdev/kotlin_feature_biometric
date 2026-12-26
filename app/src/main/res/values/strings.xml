@@ -1,6 +1,7 @@
 <resources>
     <string name="app_name">Mark Authenticator Sample</string>
-    <string name="sample_title">Mark Authenticator Playground</string>
-    <string name="sample_subtitle">Tap any item to simulate the library behavior in this app.</string>
-    <string name="latest_result">Latest Result</string>
+    <string name="title_example_app">Example App</string>
+    <string name="log">Log</string>
+    <string name="back">Back</string>
+    <string name="close">Close</string>
 </resources>

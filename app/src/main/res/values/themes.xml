@@ -1,9 +1,7 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
-    <style name="Base.Theme.KotlinFeatureBiometric" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+<resources>
+    <style name="Theme.KotlinFeatureBiometric" parent="Theme.Material3.Light.NoActionBar">
+        <item name="android:windowBackground">@color/surface</item>
+        <item name="colorSurface">@color/surface</item>
+        <item name="colorPrimary">@color/accent</item>
     </style>
-
-    <style name="Theme.KotlinFeatureBiometric" parent="Base.Theme.KotlinFeatureBiometric" />
 </resources>

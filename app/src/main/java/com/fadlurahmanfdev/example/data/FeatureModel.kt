@@ -2,12 +2,14 @@ package com.fadlurahmanfdev.example.data
 
 import androidx.annotation.DrawableRes
 
-/**
- * UI model that represents one interactive library simulation item in the sample app.
- */
+/** One row in a feature or sub feature list. */
 data class FeatureModel(
-    @DrawableRes val featureIcon: Int,
-    val action: FeatureAction,
     val title: String,
     val description: String,
+    @DrawableRes val icon: Int? = null,
+    /** `true` shows the arrow and opens another list; `false` runs [onClick] and shows the log. */
+    val hasSubFeature: Boolean = false,
+    /** `true` opens the log sheet only after the biometric prompt is finished. */
+    val showsPrompt: Boolean = false,
+    val onClick: () -> Unit,
 )

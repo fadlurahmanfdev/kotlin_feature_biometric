@@ -27,7 +27,10 @@
             android:name=".EcdsaFeatureActivity"
             android:exported="false" />
         <activity
-            android:name=".RsaFeatureActivity"
+            android:name=".RsaOaepFeatureActivity"
+            android:exported="false" />
+        <activity
+            android:name=".RsaPssFeatureActivity"
             android:exported="false" />
         <activity
             android:name=".AesFeatureActivity"
