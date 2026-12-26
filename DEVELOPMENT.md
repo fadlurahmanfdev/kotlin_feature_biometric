@@ -5,11 +5,11 @@ Notes for the maintainer. For how to use the library, see [README.md](README.md)
 ## Commands
 
 ```bash
-./gradlew :mark_authenticator:testDebugUnitTest
-./gradlew :mark_authenticator:ktlintCheck            # formatting, check only
-./gradlew :mark_authenticator:ktlintFormat           # auto-format, run by hand
-./gradlew :mark_authenticator:detekt                 # static analysis
-./gradlew :mark_authenticator:dependencyCheckAnalyze # dependency security scan
+./gradlew :mark-authenticator:testDebugUnitTest
+./gradlew :mark-authenticator:ktlintCheck            # formatting, check only
+./gradlew :mark-authenticator:ktlintFormat           # auto-format, run by hand
+./gradlew :mark-authenticator:detekt                 # static analysis
+./gradlew :mark-authenticator:dependencyCheckAnalyze # dependency security scan
 ```
 
 ## CI
@@ -33,7 +33,7 @@ Optional, but the scan is very slow without it. Get one from the
 ## Dependency scan and suppressions
 
 The scan covers `releaseRuntimeClasspath`, the dependencies consumers of the library inherit. It fails on CVSS 7.0 or
-higher and writes HTML and SARIF reports to `mark_authenticator/build/reports/`.
+higher and writes HTML and SARIF reports to `mark-authenticator/build/reports/`.
 
 Add accepted risks and false positives to `config/dependency-check/suppressions.xml`; it has templates. Write the reason,
 set an `until` date for an accepted risk, and delete a rule that no longer matches (it fails the build). A suppression

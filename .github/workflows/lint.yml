@@ -35,12 +35,12 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: ktlint
-        run: ./gradlew :mark_authenticator:ktlintCheck
+        run: ./gradlew :mark-authenticator:ktlintCheck
 
       # Runs even when ktlint failed, so one run reports both.
       - name: detekt
         if: ${{ !cancelled() }}
-        run: ./gradlew :mark_authenticator:detekt
+        run: ./gradlew :mark-authenticator:detekt
 
       - name: Upload reports
         if: ${{ !cancelled() }}
@@ -48,6 +48,6 @@ jobs:
         with:
           name: lint-reports
           path: |
-            mark_authenticator/build/reports/ktlint/
-            mark_authenticator/build/reports/detekt/
+            mark-authenticator/build/reports/ktlint/
+            mark-authenticator/build/reports/detekt/
           if-no-files-found: ignore

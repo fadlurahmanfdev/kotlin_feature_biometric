@@ -14,7 +14,7 @@
     - An unused rule fails the build (failBuildOnUnusedSuppressionRule). Delete the rule when the
       dependency is updated or removed.
 
-  How to find the values: open the HTML report (mark_authenticator/build/reports/dependency-check/dependency-check-report.html)
+  How to find the values: open the HTML report (mark-authenticator/build/reports/dependency-check/dependency-check-report.html)
   and copy the package URL and the CVE id from the finding.
 
   Copy one template below, remove the comment markers, then edit it.
