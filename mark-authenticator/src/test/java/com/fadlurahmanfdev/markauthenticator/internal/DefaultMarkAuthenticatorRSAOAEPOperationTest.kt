@@ -32,14 +32,16 @@ class DefaultMarkAuthenticatorRSAOAEPOperationTest {
 
     @Test
     fun `generates with the given parameters`() {
-        val options = RSAKeyOptions(
-            keySize = 4096,
-            fallbackKeySize = null,
-            protection = KeyProtection(
-                userAuthenticationValiditySeconds = 0,
-                userAuthenticationType = UserAuthenticationType.BIOMETRIC_STRONG,
-            ),
-        )
+        val options =
+            RSAKeyOptions(
+                keySize = 4096,
+                fallbackKeySize = null,
+                protection =
+                    KeyProtection(
+                        userAuthenticationValiditySeconds = 0,
+                        userAuthenticationType = UserAuthenticationType.BIOMETRIC_STRONG,
+                    ),
+            )
         every { oaep.generateKey("alias", options) } returns byteArrayOf(1)
 
         assertArrayEquals(byteArrayOf(1), sut.generateKey("alias", 0, false, true, false, false, 4096, null, null))

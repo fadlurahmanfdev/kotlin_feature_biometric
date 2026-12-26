@@ -11,7 +11,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorKe
 class MarkAuthenticatorKeyStoreManager internal constructor(
     private val operation: MarkAuthenticatorKeyStoreManagerOperation,
 ) {
-
     companion object {
         /**
          * Creates a [MarkAuthenticatorKeyStoreManager].
@@ -61,8 +60,7 @@ class MarkAuthenticatorKeyStoreManager internal constructor(
      * @throws MarkAuthenticatorException `SECRET_KEY_MISSING` when there is nothing to read under the alias, or
      *   `UNABLE_FETCH_GET_SECRET_KEY` when KeyStore cannot be read.
      */
-    fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
-        operation.getCertificateChain(keyStoreAlias)
+    fun getCertificateChain(keyStoreAlias: String): List<ByteArray> = operation.getCertificateChain(keyStoreAlias)
 
     /**
      * Deletes the entry under the alias. Does nothing when there is none. Data protected by the key can no longer be

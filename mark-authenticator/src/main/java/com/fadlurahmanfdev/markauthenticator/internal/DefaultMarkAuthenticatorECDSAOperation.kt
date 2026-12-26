@@ -22,7 +22,6 @@ internal class DefaultMarkAuthenticatorECDSAOperation(
     private val cryptoVaultECDSA: CryptoVaultECDSAAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorECDSAOperation {
-
     companion object {
         /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorECDSAOperation =
@@ -44,20 +43,23 @@ internal class DefaultMarkAuthenticatorECDSAOperation(
         try {
             cryptoVaultECDSA.generateKey(
                 keyStoreAlias = keyStoreAlias,
-                options = ECKeyOptions(
-                    protection = KeyProtection(
-                        strongBoxBacked = strongBoxBacked,
-                        unlockedDeviceRequired = unlockedDeviceRequired,
-                        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-                        userAuthenticationType = if (allowDeviceCredential) {
-                            UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
-                        } else {
-                            UserAuthenticationType.BIOMETRIC_STRONG
-                        },
-                        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                options =
+                    ECKeyOptions(
+                        protection =
+                            KeyProtection(
+                                strongBoxBacked = strongBoxBacked,
+                                unlockedDeviceRequired = unlockedDeviceRequired,
+                                userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+                                userAuthenticationType =
+                                    if (allowDeviceCredential) {
+                                        UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
+                                    } else {
+                                        UserAuthenticationType.BIOMETRIC_STRONG
+                                    },
+                                invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                            ),
+                        attestationChallenge = attestationChallenge,
                     ),
-                    attestationChallenge = attestationChallenge,
-                ),
             )
         } catch (e: CryptoVaultException) {
             if (e.code == CryptoVaultErrorCode.KEY_ALREADY_EXISTS) {
@@ -102,7 +104,11 @@ internal class DefaultMarkAuthenticatorECDSAOperation(
         )
     }
 
-    override fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
+    override fun verify(
+        keyStoreAlias: String,
+        data: ByteArray,
+        signatureBytes: ByteArray,
+    ): Boolean =
         try {
             cryptoVaultECDSA.verify(keyStoreAlias, data, signatureBytes)
         } catch (e: CryptoVaultException) {

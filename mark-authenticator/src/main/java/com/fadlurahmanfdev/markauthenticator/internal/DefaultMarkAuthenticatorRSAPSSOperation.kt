@@ -22,7 +22,6 @@ internal class DefaultMarkAuthenticatorRSAPSSOperation(
     private val rsaPss: CryptoVaultRSAPSSAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorRSAPSSOperation {
-
     companion object {
         /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorRSAPSSOperation =
@@ -42,21 +41,22 @@ internal class DefaultMarkAuthenticatorRSAPSSOperation(
         keySize: Int,
         fallbackKeySize: Int?,
         attestationChallenge: ByteArray?,
-    ): ByteArray = generate(keyStoreAlias) {
-        rsaPss.generateKey(
-            keyStoreAlias,
-            options(
-                userAuthenticationValiditySeconds,
-                allowDeviceCredential,
-                invalidatedByBiometricEnrollment,
-                strongBoxBacked,
-                unlockedDeviceRequired,
-                keySize,
-                fallbackKeySize,
-                attestationChallenge,
-            ),
-        )
-    }
+    ): ByteArray =
+        generate(keyStoreAlias) {
+            rsaPss.generateKey(
+                keyStoreAlias,
+                options(
+                    userAuthenticationValiditySeconds,
+                    allowDeviceCredential,
+                    invalidatedByBiometricEnrollment,
+                    strongBoxBacked,
+                    unlockedDeviceRequired,
+                    keySize,
+                    fallbackKeySize,
+                    attestationChallenge,
+                ),
+            )
+        }
 
     override fun sign(
         activity: FragmentActivity,
@@ -90,8 +90,11 @@ internal class DefaultMarkAuthenticatorRSAPSSOperation(
         )
     }
 
-    override fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
-        read { rsaPss.verify(keyStoreAlias, data, signatureBytes) }
+    override fun verify(
+        keyStoreAlias: String,
+        data: ByteArray,
+        signatureBytes: ByteArray,
+    ): Boolean = read { rsaPss.verify(keyStoreAlias, data, signatureBytes) }
 
     override fun isBiometricChanged(keyStoreAlias: String): Boolean =
         isKeyInvalidated(ErrorConstant.KEY_PAIR_MISSING) {
@@ -108,26 +111,30 @@ internal class DefaultMarkAuthenticatorRSAPSSOperation(
         keySize: Int,
         fallbackKeySize: Int?,
         attestationChallenge: ByteArray?,
-    ) =
-        RSAKeyOptions(
-            keySize = keySize,
-            fallbackKeySize = fallbackKeySize,
-            protection = KeyProtection(
+    ) = RSAKeyOptions(
+        keySize = keySize,
+        fallbackKeySize = fallbackKeySize,
+        protection =
+            KeyProtection(
                 strongBoxBacked = strongBoxBacked,
                 unlockedDeviceRequired = unlockedDeviceRequired,
                 userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-                userAuthenticationType = if (allowDeviceCredential) {
-                    UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
-                } else {
-                    UserAuthenticationType.BIOMETRIC_STRONG
-                },
+                userAuthenticationType =
+                    if (allowDeviceCredential) {
+                        UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
+                    } else {
+                        UserAuthenticationType.BIOMETRIC_STRONG
+                    },
                 invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
             ),
-            attestationChallenge = attestationChallenge,
-        )
+        attestationChallenge = attestationChallenge,
+    )
 
     /** Runs key generation and maps a taken alias to `KEY_PAIR_ALREADY_EXIST`. */
-    private fun generate(keyStoreAlias: String, block: () -> ByteArray): ByteArray =
+    private fun generate(
+        keyStoreAlias: String,
+        block: () -> ByteArray,
+    ): ByteArray =
         try {
             block()
         } catch (e: CryptoVaultException) {

@@ -16,7 +16,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorRS
 class MarkAuthenticatorRSAPSS internal constructor(
     private val operation: MarkAuthenticatorRSAPSSOperation,
 ) {
-
     companion object {
         /**
          * Creates a [MarkAuthenticatorRSAPSS].
@@ -63,17 +62,18 @@ class MarkAuthenticatorRSAPSS internal constructor(
         keySize: Int = 3072,
         fallbackKeySize: Int? = 2048,
         attestationChallenge: ByteArray? = null,
-    ): ByteArray = operation.generateKey(
-        keyStoreAlias = keyStoreAlias,
-        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-        allowDeviceCredential = allowDeviceCredential,
-        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
-        strongBoxBacked = strongBoxBacked,
-        unlockedDeviceRequired = unlockedDeviceRequired,
-        keySize = keySize,
-        fallbackKeySize = fallbackKeySize,
-        attestationChallenge = attestationChallenge,
-    )
+    ): ByteArray =
+        operation.generateKey(
+            keyStoreAlias = keyStoreAlias,
+            userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+            allowDeviceCredential = allowDeviceCredential,
+            invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+            strongBoxBacked = strongBoxBacked,
+            unlockedDeviceRequired = unlockedDeviceRequired,
+            keySize = keySize,
+            fallbackKeySize = fallbackKeySize,
+            attestationChallenge = attestationChallenge,
+        )
 
     /**
      * Signs [data] exactly as given, asking the user to authenticate when the key needs it. The signature is as long
@@ -132,8 +132,11 @@ class MarkAuthenticatorRSAPSS internal constructor(
      * @return `true` when the signature matches [data], `false` when it does not.
      * @throws MarkAuthenticatorException `KEY_PAIR_MISSING` when there is no key under the alias.
      */
-    fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
-        operation.verify(keyStoreAlias, data, signatureBytes)
+    fun verify(
+        keyStoreAlias: String,
+        data: ByteArray,
+        signatureBytes: ByteArray,
+    ): Boolean = operation.verify(keyStoreAlias, data, signatureBytes)
 
     /**
      * Checks whether Android has permanently invalidated the key. If it has, delete the key and generate a new one.

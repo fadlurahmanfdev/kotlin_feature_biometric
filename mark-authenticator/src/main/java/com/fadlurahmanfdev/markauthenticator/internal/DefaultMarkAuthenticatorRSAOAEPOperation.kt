@@ -25,7 +25,6 @@ internal class DefaultMarkAuthenticatorRSAOAEPOperation(
     private val rsaOaep: CryptoVaultRSAOAEPAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorRSAOAEPOperation {
-
     companion object {
         /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorRSAOAEPOperation =
@@ -45,24 +44,27 @@ internal class DefaultMarkAuthenticatorRSAOAEPOperation(
         keySize: Int,
         fallbackKeySize: Int?,
         attestationChallenge: ByteArray?,
-    ): ByteArray = generate(keyStoreAlias) {
-        rsaOaep.generateKey(
-            keyStoreAlias,
-            options(
-                userAuthenticationValiditySeconds,
-                allowDeviceCredential,
-                invalidatedByBiometricEnrollment,
-                strongBoxBacked,
-                unlockedDeviceRequired,
-                keySize,
-                fallbackKeySize,
-                attestationChallenge,
-            ),
-        )
-    }
+    ): ByteArray =
+        generate(keyStoreAlias) {
+            rsaOaep.generateKey(
+                keyStoreAlias,
+                options(
+                    userAuthenticationValiditySeconds,
+                    allowDeviceCredential,
+                    invalidatedByBiometricEnrollment,
+                    strongBoxBacked,
+                    unlockedDeviceRequired,
+                    keySize,
+                    fallbackKeySize,
+                    attestationChallenge,
+                ),
+            )
+        }
 
-    override fun encrypt(keyStoreAlias: String, plainText: String): ByteArray =
-        read { rsaOaep.encrypt(keyStoreAlias, plainText.toByteArray()) }
+    override fun encrypt(
+        keyStoreAlias: String,
+        plainText: String,
+    ): ByteArray = read { rsaOaep.encrypt(keyStoreAlias, plainText.toByteArray()) }
 
     override fun decrypt(
         activity: FragmentActivity,
@@ -112,26 +114,30 @@ internal class DefaultMarkAuthenticatorRSAOAEPOperation(
         keySize: Int,
         fallbackKeySize: Int?,
         attestationChallenge: ByteArray?,
-    ) =
-        RSAKeyOptions(
-            keySize = keySize,
-            fallbackKeySize = fallbackKeySize,
-            protection = KeyProtection(
+    ) = RSAKeyOptions(
+        keySize = keySize,
+        fallbackKeySize = fallbackKeySize,
+        protection =
+            KeyProtection(
                 strongBoxBacked = strongBoxBacked,
                 unlockedDeviceRequired = unlockedDeviceRequired,
                 userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-                userAuthenticationType = if (allowDeviceCredential) {
-                    UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
-                } else {
-                    UserAuthenticationType.BIOMETRIC_STRONG
-                },
+                userAuthenticationType =
+                    if (allowDeviceCredential) {
+                        UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
+                    } else {
+                        UserAuthenticationType.BIOMETRIC_STRONG
+                    },
                 invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
             ),
-            attestationChallenge = attestationChallenge,
-        )
+        attestationChallenge = attestationChallenge,
+    )
 
     /** Runs key generation and maps a taken alias to `KEY_PAIR_ALREADY_EXIST`. */
-    private fun generate(keyStoreAlias: String, block: () -> ByteArray): ByteArray =
+    private fun generate(
+        keyStoreAlias: String,
+        block: () -> ByteArray,
+    ): ByteArray =
         try {
             block()
         } catch (e: CryptoVaultException) {

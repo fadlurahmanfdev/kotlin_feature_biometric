@@ -19,7 +19,10 @@ interface MarkAuthenticatorRSAOAEPOperation {
     ): ByteArray
 
     /** Encrypts with the key. */
-    fun encrypt(keyStoreAlias: String, plainText: String): ByteArray
+    fun encrypt(
+        keyStoreAlias: String,
+        plainText: String,
+    ): ByteArray
 
     /** Decrypts with the key, prompting when needed. */
     fun decrypt(

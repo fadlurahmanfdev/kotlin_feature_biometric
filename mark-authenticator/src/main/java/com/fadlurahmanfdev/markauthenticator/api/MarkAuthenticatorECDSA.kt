@@ -17,7 +17,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorEC
 class MarkAuthenticatorECDSA internal constructor(
     private val operation: MarkAuthenticatorECDSAOperation,
 ) {
-
     companion object {
         /**
          * Creates a [MarkAuthenticatorECDSA].
@@ -59,15 +58,16 @@ class MarkAuthenticatorECDSA internal constructor(
         strongBoxBacked: Boolean = false,
         unlockedDeviceRequired: Boolean = false,
         attestationChallenge: ByteArray? = null,
-    ): ByteArray = operation.generateKey(
-        keyStoreAlias = keyStoreAlias,
-        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-        allowDeviceCredential = allowDeviceCredential,
-        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
-        strongBoxBacked = strongBoxBacked,
-        unlockedDeviceRequired = unlockedDeviceRequired,
-        attestationChallenge = attestationChallenge,
-    )
+    ): ByteArray =
+        operation.generateKey(
+            keyStoreAlias = keyStoreAlias,
+            userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+            allowDeviceCredential = allowDeviceCredential,
+            invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+            strongBoxBacked = strongBoxBacked,
+            unlockedDeviceRequired = unlockedDeviceRequired,
+            attestationChallenge = attestationChallenge,
+        )
 
     /**
      * Signs [data] exactly as given, asking the user to authenticate when the key needs it. The signature is 64 raw
@@ -126,8 +126,11 @@ class MarkAuthenticatorECDSA internal constructor(
      * @return `true` when the signature matches [data], `false` when it does not.
      * @throws MarkAuthenticatorException `KEY_PAIR_MISSING` when there is no key under the alias.
      */
-    fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
-        operation.verify(keyStoreAlias, data, signatureBytes)
+    fun verify(
+        keyStoreAlias: String,
+        data: ByteArray,
+        signatureBytes: ByteArray,
+    ): Boolean = operation.verify(keyStoreAlias, data, signatureBytes)
 
     /**
      * Checks whether Android has permanently invalidated the key. If it has, delete the key and generate a new one.

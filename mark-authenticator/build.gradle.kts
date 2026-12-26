@@ -26,7 +26,7 @@ android {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
+                "proguard-rules.pro",
             )
         }
     }
@@ -111,7 +111,11 @@ mavenPublishing {
 
     pom {
         name.set("Mark Authenticator")
-        description.set("A comprehensive identity library for Android, designed to provide seamless integration with features like biometric authentication, passkeys, credential management, and more, based on Android's identity framework.")
+        description.set(
+            "A comprehensive identity library for Android, designed to provide seamless integration " +
+                "with features like biometric authentication, passkeys, credential management, and more, " +
+                "based on Android's identity framework.",
+        )
         inceptionYear.set("2026")
         url.set("https://github.com/fadlurahmanfdev/kotlin_feature_identity/")
         licenses {

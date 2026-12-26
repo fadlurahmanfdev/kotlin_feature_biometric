@@ -18,8 +18,8 @@ import io.mockk.Called
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
-import io.mockk.slot
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
@@ -44,7 +44,8 @@ class DefaultMarkAuthenticatorAESOperationTest {
         every { vault.decrypt(any(), any(), any()) } throws notAuthenticated
     }
 
-    private fun encrypt() = sut.encrypt(mockk(), "alias", "text", aad, "title", null, "description", "cancel", callback, false, true)
+    private fun encrypt() =
+        sut.encrypt(mockk(), "alias", "text", aad, "title", null, "description", "cancel", callback, false, true)
 
     @Test
     fun `encrypt binds the cipher to the prompt and returns the payload`() {
@@ -57,7 +58,15 @@ class DefaultMarkAuthenticatorAESOperationTest {
         val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
         every {
             prompt.authenticate(
-                any(), any(), capture(promptCallback), any(), capture(cryptoObject), any(), any(), any(), any(),
+                any(),
+                any(),
+                capture(promptCallback),
+                any(),
+                capture(cryptoObject),
+                any(),
+                any(),
+                any(),
+                any(),
             )
         } just Runs
 
@@ -80,7 +89,19 @@ class DefaultMarkAuthenticatorAESOperationTest {
         } just Runs
         val decryptCallback = mockk<DecryptAuthenticationCallback>(relaxed = true)
 
-        sut.decrypt(mockk(), "alias", byteArrayOf(1), aad, "title", null, "description", "cancel", decryptCallback, false, true)
+        sut.decrypt(
+            mockk(),
+            "alias",
+            byteArrayOf(1),
+            aad,
+            "title",
+            null,
+            "description",
+            "cancel",
+            decryptCallback,
+            false,
+            true,
+        )
         promptCallback.captured.onAuthenticationSucceeded(mockk())
 
         verify { decryptCallback.onSuccessAuthenticate("text") }
@@ -104,7 +125,15 @@ class DefaultMarkAuthenticatorAESOperationTest {
         val authenticator = slot<Int>()
         every {
             prompt.authenticate(
-                any(), capture(authenticator), capture(promptCallback), any(), isNull(), any(), any(), any(), any(),
+                any(),
+                capture(authenticator),
+                capture(promptCallback),
+                any(),
+                isNull(),
+                any(),
+                any(),
+                any(),
+                any(),
             )
         } just Runs
 
@@ -129,24 +158,26 @@ class DefaultMarkAuthenticatorAESOperationTest {
         verify { prompt wasNot Called }
     }
 
-    private fun generate(allowDeviceCredential: Boolean) = sut.generateKey(
-        keyStoreAlias = "alias",
-        userAuthenticationValiditySeconds = 0,
-        allowDeviceCredential = allowDeviceCredential,
-        invalidatedByBiometricEnrollment = false,
-        strongBoxBacked = true,
-        unlockedDeviceRequired = true,
-    )
-
-    private fun options(type: UserAuthenticationType) = AESKeyOptions(
-        KeyProtection(
+    private fun generate(allowDeviceCredential: Boolean) =
+        sut.generateKey(
+            keyStoreAlias = "alias",
+            userAuthenticationValiditySeconds = 0,
+            allowDeviceCredential = allowDeviceCredential,
+            invalidatedByBiometricEnrollment = false,
             strongBoxBacked = true,
             unlockedDeviceRequired = true,
-            userAuthenticationValiditySeconds = 0,
-            userAuthenticationType = type,
-            invalidatedByBiometricEnrollment = false,
-        ),
-    )
+        )
+
+    private fun options(type: UserAuthenticationType) =
+        AESKeyOptions(
+            KeyProtection(
+                strongBoxBacked = true,
+                unlockedDeviceRequired = true,
+                userAuthenticationValiditySeconds = 0,
+                userAuthenticationType = type,
+                invalidatedByBiometricEnrollment = false,
+            ),
+        )
 
     @Test
     fun `passes the biometric parameters to the vault`() {
@@ -179,7 +210,9 @@ class DefaultMarkAuthenticatorAESOperationTest {
             CryptoVaultException(CryptoVaultErrorCode.USER_NOT_AUTHENTICATED, "message")
         assertEquals(false, sut.isBiometricChanged("alias"))
 
-        every { vault.initEncrypt("alias", any(), any()) } throws CryptoVaultException(CryptoVaultErrorCode.KEY_NOT_FOUND, "message")
+        every {
+            vault.initEncrypt("alias", any(), any())
+        } throws CryptoVaultException(CryptoVaultErrorCode.KEY_NOT_FOUND, "message")
         val error = assertThrows(MarkAuthenticatorException::class.java) { sut.isBiometricChanged("alias") }
         assertEquals(ErrorConstant.SECRET_KEY_MISSING, error.code)
     }

@@ -54,9 +54,7 @@ interface DecryptAuthenticationCallback : MarkAuthenticationCallback {
      *
      * @param plainText The decrypted text, read as UTF-8.
      */
-    fun onSuccessAuthenticate(
-        plainText: String,
-    )
+    fun onSuccessAuthenticate(plainText: String)
 }
 
 /**
@@ -71,7 +69,5 @@ interface SigningAuthenticationCallback : MarkAuthenticationCallback {
      * @param signatureBytes The raw signature. Its format depends on the algorithm; see `sign`. Encode it if you
      *   send it as text.
      */
-    fun onSuccessAuthenticate(
-        signatureBytes: ByteArray,
-    )
+    fun onSuccessAuthenticate(signatureBytes: ByteArray)
 }

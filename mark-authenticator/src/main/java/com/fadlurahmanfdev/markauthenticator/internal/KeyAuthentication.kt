@@ -6,7 +6,6 @@ import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
 import com.fadlurahmanfdev.markauthenticator.callback.MarkAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
 /** A started key operation that waits for the user: [cryptoObject] goes to the prompt, then call [finish]. */
@@ -45,37 +44,43 @@ internal fun PromptDataSource.authenticateKey(
         val operation = nullIfNotAuthenticated(start)
         authenticate(
             activity = activity,
-            authenticator = if (allowDeviceCredential) {
-                BiometricManager.Authenticators.BIOMETRIC_STRONG or
-                    BiometricManager.Authenticators.DEVICE_CREDENTIAL
-            } else {
-                BiometricManager.Authenticators.BIOMETRIC_STRONG
-            },
+            authenticator =
+                if (allowDeviceCredential) {
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG or
+                        BiometricManager.Authenticators.DEVICE_CREDENTIAL
+                } else {
+                    BiometricManager.Authenticators.BIOMETRIC_STRONG
+                },
             confirmationRequired = confirmationRequired,
             cryptoObject = operation?.cryptoObject,
             title = title,
             subTitle = subTitle,
             description = description,
             negativeText = negativeText,
-            callback = object : BiometricPrompt.AuthenticationCallback() {
-                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                    val output = try {
-                        if (operation != null) operation.finish() else direct()
-                    } catch (e: CryptoVaultException) {
-                        fail(e)
-                        return
+            callback =
+                object : BiometricPrompt.AuthenticationCallback() {
+                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                        val output =
+                            try {
+                                if (operation != null) operation.finish() else direct()
+                            } catch (e: CryptoVaultException) {
+                                fail(e)
+                                return
+                            }
+                        onSuccess(output)
                     }
-                    onSuccess(output)
-                }
 
-                override fun onAuthenticationFailed() {
-                    callback.onFailedAuthenticate()
-                }
+                    override fun onAuthenticationFailed() {
+                        callback.onFailedAuthenticate()
+                    }
 
-                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                    dispatchAuthenticationError(errorCode, errString, callback)
-                }
-            },
+                    override fun onAuthenticationError(
+                        errorCode: Int,
+                        errString: CharSequence,
+                    ) {
+                        dispatchAuthenticationError(errorCode, errString, callback)
+                    }
+                },
         )
     } catch (e: Exception) {
         fail(e)
@@ -92,7 +97,10 @@ private fun <T> nullIfNotAuthenticated(block: () -> T): T? =
     }
 
 /** Starting an operation needs no authentication to tell that Android invalidated the key. */
-internal fun isKeyInvalidated(keyMissingCode: String, start: () -> Unit): Boolean =
+internal fun isKeyInvalidated(
+    keyMissingCode: String,
+    start: () -> Unit,
+): Boolean =
     try {
         nullIfNotAuthenticated(start)
         false

@@ -33,7 +33,11 @@ interface MarkAuthenticatorRSAPSSOperation {
     )
 
     /** Checks a signature. No prompt. */
-    fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean
+    fun verify(
+        keyStoreAlias: String,
+        data: ByteArray,
+        signatureBytes: ByteArray,
+    ): Boolean
 
     /** Tells whether Android invalidated the key. */
     fun isBiometricChanged(keyStoreAlias: String): Boolean

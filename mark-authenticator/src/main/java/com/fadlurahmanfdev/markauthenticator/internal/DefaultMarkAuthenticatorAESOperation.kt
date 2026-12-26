@@ -24,7 +24,6 @@ internal class DefaultMarkAuthenticatorAESOperation(
     private val cryptoVaultAES: CryptoVaultAESAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorAESOperation {
-
     companion object {
         /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorAESOperation =
@@ -46,19 +45,22 @@ internal class DefaultMarkAuthenticatorAESOperation(
             // The vault refuses a taken alias itself, checking and creating under one lock.
             cryptoVaultAES.generateKey(
                 keyStoreAlias = keyStoreAlias,
-                options = AESKeyOptions(
-                    protection = KeyProtection(
-                        strongBoxBacked = strongBoxBacked,
-                        unlockedDeviceRequired = unlockedDeviceRequired,
-                        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-                        userAuthenticationType = if (allowDeviceCredential) {
-                            UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
-                        } else {
-                            UserAuthenticationType.BIOMETRIC_STRONG
-                        },
-                        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                options =
+                    AESKeyOptions(
+                        protection =
+                            KeyProtection(
+                                strongBoxBacked = strongBoxBacked,
+                                unlockedDeviceRequired = unlockedDeviceRequired,
+                                userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+                                userAuthenticationType =
+                                    if (allowDeviceCredential) {
+                                        UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
+                                    } else {
+                                        UserAuthenticationType.BIOMETRIC_STRONG
+                                    },
+                                invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                            ),
                     ),
-                ),
             )
         } catch (e: CryptoVaultException) {
             if (e.code == CryptoVaultErrorCode.KEY_ALREADY_EXISTS) {

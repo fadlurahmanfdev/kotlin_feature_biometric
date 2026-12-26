@@ -25,7 +25,6 @@ internal class DefaultMarkAuthenticatorED25519Operation(
     private val cryptoVaultED25519: CryptoVaultED25519AndroidKeyStore,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorED25519Operation {
-
     companion object {
         /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorED25519Operation =
@@ -46,19 +45,22 @@ internal class DefaultMarkAuthenticatorED25519Operation(
         try {
             cryptoVaultED25519.generateKey(
                 keyStoreAlias = keyStoreAlias,
-                options = Ed25519KeyOptions(
-                    protection = KeyProtection(
-                        unlockedDeviceRequired = unlockedDeviceRequired,
-                        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-                        userAuthenticationType = if (allowDeviceCredential) {
-                            UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
-                        } else {
-                            UserAuthenticationType.BIOMETRIC_STRONG
-                        },
-                        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                options =
+                    Ed25519KeyOptions(
+                        protection =
+                            KeyProtection(
+                                unlockedDeviceRequired = unlockedDeviceRequired,
+                                userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+                                userAuthenticationType =
+                                    if (allowDeviceCredential) {
+                                        UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
+                                    } else {
+                                        UserAuthenticationType.BIOMETRIC_STRONG
+                                    },
+                                invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                            ),
+                        attestationChallenge = attestationChallenge,
                     ),
-                    attestationChallenge = attestationChallenge,
-                ),
             )
         } catch (e: CryptoVaultException) {
             if (e.code == CryptoVaultErrorCode.KEY_ALREADY_EXISTS) {
@@ -103,7 +105,11 @@ internal class DefaultMarkAuthenticatorED25519Operation(
         )
     }
 
-    override fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
+    override fun verify(
+        keyStoreAlias: String,
+        data: ByteArray,
+        signatureBytes: ByteArray,
+    ): Boolean =
         try {
             cryptoVaultED25519.verify(keyStoreAlias, data, signatureBytes)
         } catch (e: CryptoVaultException) {

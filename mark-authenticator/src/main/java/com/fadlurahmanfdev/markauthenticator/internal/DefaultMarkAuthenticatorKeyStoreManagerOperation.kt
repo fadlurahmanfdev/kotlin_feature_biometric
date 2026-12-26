@@ -1,10 +1,10 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
-import com.fadlurahmanfdev.crypto_vault.model.KeyProtectionLevel
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyStoreManager
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
+import com.fadlurahmanfdev.crypto_vault.model.KeyProtectionLevel
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorKeyStoreManagerOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
@@ -14,7 +14,6 @@ internal class DefaultMarkAuthenticatorKeyStoreManagerOperation(
     private val keyStore: CryptoVaultKeyStoreManager,
     private val certificateManager: CryptoVaultCertificateManager,
 ) : MarkAuthenticatorKeyStoreManagerOperation {
-
     companion object {
         /** Wires the crypto_vault classes. */
         fun create(): MarkAuthenticatorKeyStoreManagerOperation =
@@ -50,11 +49,12 @@ internal class DefaultMarkAuthenticatorKeyStoreManagerOperation(
             block()
         } catch (e: CryptoVaultException) {
             throw MarkAuthenticatorException(
-                code = if (e.code == CryptoVaultErrorCode.KEY_NOT_FOUND) {
-                    ErrorConstant.SECRET_KEY_MISSING
-                } else {
-                    ErrorConstant.UNABLE_FETCH_GET_SECRET_KEY
-                },
+                code =
+                    if (e.code == CryptoVaultErrorCode.KEY_NOT_FOUND) {
+                        ErrorConstant.SECRET_KEY_MISSING
+                    } else {
+                        ErrorConstant.UNABLE_FETCH_GET_SECRET_KEY
+                    },
                 message = e.message,
                 cause = e,
             )

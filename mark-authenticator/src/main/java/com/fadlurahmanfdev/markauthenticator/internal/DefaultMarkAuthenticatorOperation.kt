@@ -2,7 +2,6 @@ package com.fadlurahmanfdev.markauthenticator.internal
 
 import android.content.Context
 import android.content.pm.PackageManager
-import android.hardware.biometrics.BiometricManager as PlatformBiometricManager
 import android.os.Build
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -17,6 +16,7 @@ import com.fadlurahmanfdev.markauthenticator.internal.dependency.capability.Devi
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptRequest
+import android.hardware.biometrics.BiometricManager as PlatformBiometricManager
 
 /** Capability checks and weak prompts behind [MarkAuthenticator]. */
 internal class DefaultMarkAuthenticatorOperation internal constructor(
@@ -52,19 +52,23 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
                 confirmationRequired = confirmationRequired,
                 authenticator = BiometricManager.Authenticators.DEVICE_CREDENTIAL,
                 cryptoObject = null,
-                callback = object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        callback.onSuccessAuthenticate()
-                    }
+                callback =
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            callback.onSuccessAuthenticate()
+                        }
 
-                    override fun onAuthenticationFailed() {
-                        callback.onFailedAuthenticate()
-                    }
+                        override fun onAuthenticationFailed() {
+                            callback.onFailedAuthenticate()
+                        }
 
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        dispatchAuthenticationError(errorCode, errString, callback)
-                    }
-                },
+                        override fun onAuthenticationError(
+                            errorCode: Int,
+                            errString: CharSequence,
+                        ) {
+                            dispatchAuthenticationError(errorCode, errString, callback)
+                        }
+                    },
             ),
         )
     }
@@ -88,19 +92,23 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
                 confirmationRequired = confirmationRequired,
                 authenticator = BiometricManager.Authenticators.BIOMETRIC_WEAK,
                 cryptoObject = null,
-                callback = object : BiometricPrompt.AuthenticationCallback() {
-                    override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
-                        callback.onSuccessAuthenticate()
-                    }
+                callback =
+                    object : BiometricPrompt.AuthenticationCallback() {
+                        override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
+                            callback.onSuccessAuthenticate()
+                        }
 
-                    override fun onAuthenticationFailed() {
-                        callback.onFailedAuthenticate()
-                    }
+                        override fun onAuthenticationFailed() {
+                            callback.onFailedAuthenticate()
+                        }
 
-                    override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
-                        dispatchAuthenticationError(errorCode, errString, callback)
-                    }
-                },
+                        override fun onAuthenticationError(
+                            errorCode: Int,
+                            errString: CharSequence,
+                        ) {
+                            dispatchAuthenticationError(errorCode, errString, callback)
+                        }
+                    },
             ),
         )
     }
@@ -118,7 +126,7 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
     override fun isDeviceSupportFaceAuth(): Boolean {
         return if (capabilityDataSource.sdkInt >= Build.VERSION_CODES.Q) {
             capabilityDataSource.hasSystemFeature(PackageManager.FEATURE_FACE) ||
-                    capabilityDataSource.hasSystemFeature("com.samsung.android.bio.face")
+                capabilityDataSource.hasSystemFeature("com.samsung.android.bio.face")
         } else {
             capabilityDataSource.hasSystemFeature("com.samsung.android.bio.face")
         }
@@ -139,19 +147,21 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
     /** Status for one type. Below Android 11 it falls back to fingerprint and screen lock checks. */
     private fun checkAuthenticatorStatusByType(type: MarkAuthenticationType): MarkAuthenticationStatus {
         if (capabilityDataSource.sdkInt >= Build.VERSION_CODES.R) {
-            val androidAuthenticator = when (type) {
-                MarkAuthenticationType.BIOMETRIC_WEAK ->
-                    PlatformBiometricManager.Authenticators.BIOMETRIC_WEAK
+            val androidAuthenticator =
+                when (type) {
+                    MarkAuthenticationType.BIOMETRIC_WEAK ->
+                        PlatformBiometricManager.Authenticators.BIOMETRIC_WEAK
 
-                MarkAuthenticationType.BIOMETRIC_STRONG ->
-                    PlatformBiometricManager.Authenticators.BIOMETRIC_STRONG
+                    MarkAuthenticationType.BIOMETRIC_STRONG ->
+                        PlatformBiometricManager.Authenticators.BIOMETRIC_STRONG
 
-                MarkAuthenticationType.DEVICE_CREDENTIAL ->
-                    PlatformBiometricManager.Authenticators.DEVICE_CREDENTIAL
-            }
+                    MarkAuthenticationType.DEVICE_CREDENTIAL ->
+                        PlatformBiometricManager.Authenticators.DEVICE_CREDENTIAL
+                }
 
-            val status = capabilityDataSource.canAuthenticate(androidAuthenticator)
-                ?: return MarkAuthenticationStatus.UNKNOWN
+            val status =
+                capabilityDataSource.canAuthenticate(androidAuthenticator)
+                    ?: return MarkAuthenticationStatus.UNKNOWN
 
             return when (status) {
                 PlatformBiometricManager.BIOMETRIC_SUCCESS -> MarkAuthenticationStatus.SUCCESS

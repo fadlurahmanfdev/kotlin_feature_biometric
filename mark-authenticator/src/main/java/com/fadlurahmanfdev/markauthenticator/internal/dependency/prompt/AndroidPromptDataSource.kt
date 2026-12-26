@@ -1,11 +1,10 @@
 package com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt
 
-import android.app.Activity
 import android.content.Context
 import androidx.biometric.BiometricPrompt
-import androidx.biometric.BiometricManager as AndroidXBiometricManager
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.FragmentActivity
+import androidx.biometric.BiometricManager as AndroidXBiometricManager
 
 /** [PromptDataSource] backed by AndroidX BiometricPrompt. */
 internal class AndroidPromptDataSource(
@@ -13,11 +12,12 @@ internal class AndroidPromptDataSource(
 ) : PromptDataSource {
     override fun authenticate(request: PromptRequest) {
         val executor = ContextCompat.getMainExecutor(context)
-        val promptBuilder = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(request.title)
-            .setDescription(request.description)
-            .setAllowedAuthenticators(request.authenticator)
-            .setConfirmationRequired(request.confirmationRequired)
+        val promptBuilder =
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(request.title)
+                .setDescription(request.description)
+                .setAllowedAuthenticators(request.authenticator)
+                .setConfirmationRequired(request.confirmationRequired)
 
         if (!request.subTitle.isNullOrBlank()) {
             promptBuilder.setSubtitle(request.subTitle)
@@ -48,11 +48,12 @@ internal class AndroidPromptDataSource(
         title: String,
     ) {
         val executor = ContextCompat.getMainExecutor(context)
-        val promptBuilder = BiometricPrompt.PromptInfo.Builder()
-            .setTitle(title)
-            .setDescription(description)
-            .setAllowedAuthenticators(authenticator)
-            .setConfirmationRequired(confirmationRequired)
+        val promptBuilder =
+            BiometricPrompt.PromptInfo.Builder()
+                .setTitle(title)
+                .setDescription(description)
+                .setAllowedAuthenticators(authenticator)
+                .setConfirmationRequired(confirmationRequired)
 
         if (!subTitle.isNullOrBlank()) {
             promptBuilder.setSubtitle(subTitle)
@@ -64,9 +65,7 @@ internal class AndroidPromptDataSource(
 
         val prompt = BiometricPrompt(activity, executor, callback)
 
-
         val promptInfo = promptBuilder.build()
-
 
         if (cryptoObject != null) {
             prompt.authenticate(promptInfo, cryptoObject)

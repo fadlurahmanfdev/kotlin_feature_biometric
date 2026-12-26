@@ -19,7 +19,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorRS
 class MarkAuthenticatorRSAOAEP internal constructor(
     private val operation: MarkAuthenticatorRSAOAEPOperation,
 ) {
-
     companion object {
         /**
          * Creates a [MarkAuthenticatorRSAOAEP].
@@ -63,17 +62,18 @@ class MarkAuthenticatorRSAOAEP internal constructor(
         keySize: Int = 3072,
         fallbackKeySize: Int? = 2048,
         attestationChallenge: ByteArray? = null,
-    ): ByteArray = operation.generateKey(
-        keyStoreAlias = keyStoreAlias,
-        userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-        allowDeviceCredential = allowDeviceCredential,
-        invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
-        strongBoxBacked = strongBoxBacked,
-        unlockedDeviceRequired = unlockedDeviceRequired,
-        keySize = keySize,
-        fallbackKeySize = fallbackKeySize,
-        attestationChallenge = attestationChallenge,
-    )
+    ): ByteArray =
+        operation.generateKey(
+            keyStoreAlias = keyStoreAlias,
+            userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+            allowDeviceCredential = allowDeviceCredential,
+            invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+            strongBoxBacked = strongBoxBacked,
+            unlockedDeviceRequired = unlockedDeviceRequired,
+            keySize = keySize,
+            fallbackKeySize = fallbackKeySize,
+            attestationChallenge = attestationChallenge,
+        )
 
     /**
      * Encrypts text with the public key, so no prompt is shown.
@@ -87,7 +87,10 @@ class MarkAuthenticatorRSAOAEP internal constructor(
      * @throws MarkAuthenticatorException `KEY_PAIR_MISSING` when there is no key, or `UNABLE_SECURE_AUTHENTICATE`
      *   when encryption fails, for example because the text is too long.
      */
-    fun encrypt(keyStoreAlias: String, plainText: String): ByteArray = operation.encrypt(keyStoreAlias, plainText)
+    fun encrypt(
+        keyStoreAlias: String,
+        plainText: String,
+    ): ByteArray = operation.encrypt(keyStoreAlias, plainText)
 
     /**
      * Decrypts bytes made by [encrypt], asking the user to authenticate when the key needs it.
