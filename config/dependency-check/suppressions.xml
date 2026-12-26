@@ -97,4 +97,14 @@
         <cve>CVE-2026-75595</cve>
     </suppress>
 
+    <suppress until="2027-06-30">
+        <notes><![CDATA[
+            The advisory is unsafe deserialization of Kotlin build cache metadata, fixed in 2.4.20. That code is in
+            the build tooling, not in the kotlin-stdlib jars that consumers inherit.
+            https://nvd.nist.gov/vuln/detail/CVE-2026-53914
+        ]]></notes>
+        <packageUrl regex="true">^pkg:maven/org\.jetbrains\.kotlin/kotlin\-stdlib.*@1\.9\.\d+$</packageUrl>
+        <cve>CVE-2026-53914</cve>
+    </suppress>
+
 </suppressions>
