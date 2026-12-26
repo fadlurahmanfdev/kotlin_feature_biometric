@@ -12,6 +12,7 @@ Android Kotlin library for biometric / device-credential authentication and KeyS
 | `MarkAuthenticator` | Weak biometric / device-credential prompts (presence only) |
 | `MarkAuthenticatorAESV2` | AES-256-GCM key + biometric encrypt / decrypt |
 | `MarkAuthenticatorECDSAV2` | ECDSA P-256 key + biometric sign, verify |
+| `MarkAuthenticatorED25519V2` | Ed25519 key + biometric sign, verify (Android 13+) |
 | `MarkAuthenticatorRSAOAEPV2` | RSA-OAEP key + encrypt, biometric decrypt (Android 15+) |
 | `MarkAuthenticatorRSAPSSV2` | RSA-PSS key + biometric sign, verify |
 | `MarkAuthenticatorKeyStoreManager` | Key exists, protection level, delete |

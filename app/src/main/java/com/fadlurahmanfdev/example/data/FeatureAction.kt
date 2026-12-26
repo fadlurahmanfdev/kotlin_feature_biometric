@@ -19,6 +19,7 @@ enum class FeatureAction {
     LOAD_KEY_PAIR_CERTIFICATE_CHAIN,
     AES,
     ECDSA,
+    ED25519,
     RSA_OAEP,
     RSA_PSS,
     SIGNING,
