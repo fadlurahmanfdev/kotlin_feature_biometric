@@ -2,7 +2,7 @@ package com.fadlurahmanfdev.markauthenticator.enums
 
 /**
  * Normalized authentication capability states returned by
- * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorChecker].
+ * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator].
  *
  * Possible values:
  * - [SUCCESS]

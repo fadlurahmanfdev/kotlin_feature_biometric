@@ -2,8 +2,8 @@ package com.fadlurahmanfdev.markauthenticator.enums
 
 /**
  * Authentication methods accepted by checker APIs such as
- * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorChecker.checkAuthenticatorStatus]
- * and [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorChecker.canAuthenticate].
+ * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.checkAuthenticatorStatus]
+ * and [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.canAuthenticate].
  *
  * Possible values:
  * - [BIOMETRIC]
