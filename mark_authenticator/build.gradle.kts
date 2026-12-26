@@ -45,7 +45,8 @@ dependencies {
 
     api(libs.androidx.biometric)
 
-    implementation("com.fadlurahmanfdev:crypto_vault:4.0.0")
+    // Temporary mavenLocal build: switch to the Maven Central 4.1.0 release before publishing.
+    api("com.fadlurahmanfdev:crypto_vault:4.1.0-local")
 }
 
 mavenPublishing {

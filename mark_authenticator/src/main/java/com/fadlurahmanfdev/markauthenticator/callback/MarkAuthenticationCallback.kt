@@ -50,29 +50,20 @@ interface WeakAuthenticationCallback : MarkAuthenticationCallback {
 }
 
 /**
- * Callback for AES encrypt flows
- * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES.encrypt]).
- *
- * Possible outcomes:
- * - [onSuccessAuthenticate] with ciphertext + IV
- * - [onFailedAuthenticate] / [onCanceled] / [onErrorAuthenticate]
+ * Callback for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAESV2.encrypt].
  */
-interface EncryptAuthenticationCallback : MarkAuthenticationCallback {
+interface EncryptV2AuthenticationCallback : MarkAuthenticationCallback {
     /**
-     * Called when strong biometric succeeds and encryption completed.
+     * Called when authentication succeeds and encryption completed.
      *
-     * @param encryptedBytes raw ciphertext bytes (persist for decrypt).
-     * @param ivKeyBytes raw IV bytes required by [DecryptAuthenticationCallback] / decrypt.
+     * @param encryptedBytes `nonce (12) | cipher text | tag (16)`: keep it as is for decryption.
      */
-    fun onSuccessAuthenticate(
-        encryptedBytes: ByteArray,
-        ivKeyBytes: ByteArray,
-    )
+    fun onSuccessAuthenticate(encryptedBytes: ByteArray)
 }
 
 /**
  * Callback for AES decrypt flows
- * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES.decrypt]).
+ * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAESV2.decrypt]).
  *
  * Possible outcomes:
  * - [onSuccessAuthenticate] with plaintext

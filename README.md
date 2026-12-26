@@ -10,7 +10,8 @@ Android Kotlin library for biometric / device-credential authentication and KeyS
 |-------|---------|
 | `MarkAuthenticatorChecker` | Hardware support, enrollment, status checks |
 | `MarkAuthenticator` | Weak biometric / device-credential prompts (presence only) |
-| `MarkAuthenticatorAES` | AES key + strong-biometric encrypt / decrypt |
+| `MarkAuthenticatorAESV2` | AES-256-GCM key + biometric encrypt / decrypt |
+| `MarkAuthenticatorKeyStoreManager` | Key exists, protection level, delete |
 | `MarkAuthenticatorEC` | EC key pair + strong-biometric signing / verify |
 
 ## Install
@@ -26,7 +27,8 @@ dependencies {
 ```kotlin
 val checker = MarkAuthenticatorChecker.create(context)
 val authenticator = MarkAuthenticator.create(context)
-val aes = MarkAuthenticatorAES.create(context)
+val aes = MarkAuthenticatorAESV2.create(context)
+val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
 val ec = MarkAuthenticatorEC.create(context)
 ```
 
@@ -129,7 +131,7 @@ Status for **strong** biometric (needed by AES/EC crypto prompts).
 
 **Possible return values:** same as `checkAuthenticatorStatus`
 
-**Related:** `MarkAuthenticatorAES.encrypt()`, `MarkAuthenticatorAES.decrypt()`, `MarkAuthenticatorEC.signing()`
+**Related:** `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorAESV2.decrypt()`, `MarkAuthenticatorEC.signing()`
 
 ```kotlin
 val strongStatus = checker.checkSecureAuthentication()
@@ -168,7 +170,7 @@ Shows weak biometric prompt. Does **not** bind to KeyStore crypto.
 
 **Related:**
 - Before: `MarkAuthenticatorChecker.canAuthenticate(BIOMETRIC)` / `isBiometricEnrolled()`
-- Strong crypto: `MarkAuthenticatorAES.encrypt()`, `MarkAuthenticatorEC.signing()`
+- Strong crypto: `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorEC.signing()`
 
 ```kotlin
 authenticator.authenticateBiometric(
@@ -220,7 +222,7 @@ Whether StrongBox-backed KeyStore is available.
 
 **Possible values:** `true` / `false`
 
-**Related:** `MarkAuthenticatorAES.generateKey(strongBoxBacked = ...)`, `MarkAuthenticatorEC.generateKey(strongBoxBacked = ...)`
+**Related:** `MarkAuthenticatorAESV2.generateKey(strongBoxBacked = ...)`, `MarkAuthenticatorEC.generateKey(strongBoxBacked = ...)`
 
 ```kotlin
 val strongBox = authenticator.isSupportStrongBox()
@@ -228,93 +230,28 @@ val strongBox = authenticator.isSupportStrongBox()
 
 ---
 
-## 3. `MarkAuthenticatorAES` — encrypt / decrypt
+## 3. `MarkAuthenticatorAESV2` — encrypt / decrypt
 
-**Recommended flow:** `generateKey` → `encrypt` → `decrypt` → optional `deleteKey` / `isBiometricChanged`
-
-### Key lifecycle
-
-#### `generateKey(...)`
-
-Creates AES KeyStore secret key.
-
-**Possible values (selected params):**
-- `keySize`: `128` / `256` (default `256`)
-- `strongBoxBacked`: `true` / `false`
-- `userAuthenticationValiditySeconds`: `> 0` (default `30`). After a successful biometric prompt the key can be used for that many seconds. Per-use `CryptoObject` binding is not supported (crypto_vault 3.x).
-
-**Related:** `isKeyExist()`, `encrypt()`, `decrypt()`, `deleteKey()`, `isSupportStrongBox()`
+**Flow:** `generateKey` → `encrypt` → `decrypt`. Platform requirements are listed in [AGENTS.md](AGENTS.md).
 
 ```kotlin
-if (!aes.isKeyExist("login_aes_key")) {
-    aes.generateKey(
-        keyStoreAlias = "login_aes_key",
-        strongBoxBacked = authenticator.isSupportStrongBox(),
-        userAuthenticationValiditySeconds = 30,
-    )
+if (!keyStoreManager.isKeyExist("login_aes_key")) {
+    // Defaults: authenticate on every use, biometric only.
+    aes.generateKey(keyStoreAlias = "login_aes_key")
 }
-```
 
-#### `isKeyExist(keyStoreAlias)`
-
-**Possible values:** `true` / `false`  
-**Related:** `generateKey()`, `deleteKey()`, `encrypt()`
-
-```kotlin
-val exists = aes.isKeyExist("login_aes_key")
-```
-
-#### `deleteKey(keyStoreAlias)`
-
-Deletes AES key (no-op if missing).  
-**Related:** `generateKey()`, `isBiometricChanged()`
-
-```kotlin
-aes.deleteKey("login_aes_key")
-```
-
-#### `isBiometricChanged(keyStoreAlias)`
-
-**Possible values:** `true` (invalidated) / `false` (still valid)  
-**Related:** `deleteKey()` then `generateKey()`, then re-`encrypt`
-
-```kotlin
-if (aes.isBiometricChanged("login_aes_key")) {
-    aes.deleteKey("login_aes_key")
-    // generateKey again...
-}
-```
-
-### Crypto operations
-
-#### `encrypt(...)`
-
-Strong biometric + encrypt plaintext.
-
-**Prerequisite:** `generateKey()` for the same alias; prefer `checker.checkSecureAuthentication() == SUCCESS`
-
-**Possible callback outcomes (`EncryptAuthenticationCallback`):**
-- success → `encryptedBytes`, `ivKeyBytes` (keep both for decrypt)
-- failed / canceled / error
-
-**Related:** `generateKey()`, `decrypt()`, `isBiometricChanged()`
-
-```kotlin
 aes.encrypt(
     activity = this,
     keyStoreAlias = "login_aes_key",
+    plainText = "PASSW0RD",
+    aad = "com.example/v1/login".toByteArray(), // optional; decrypt needs the same bytes
     title = "Encrypt",
-    subTitle = "Strong Biometric",
+    subTitle = null,
     description = "Authenticate to encrypt",
     negativeText = "Cancel",
-    confirmationRequired = false,
-    text = "PASSW0RD",
-    callback = object : EncryptAuthenticationCallback {
-        override fun onSuccessAuthenticate(
-            encryptedBytes: ByteArray,
-            ivKeyBytes: ByteArray,
-        ) {
-            // persist encryptedBytes + ivKeyBytes for decrypt
+    callback = object : EncryptV2AuthenticationCallback {
+        override fun onSuccessAuthenticate(encryptedBytes: ByteArray) {
+            // keep encryptedBytes for decrypt
         }
         override fun onFailedAuthenticate() {}
         override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
@@ -322,55 +259,9 @@ aes.encrypt(
 )
 ```
 
-#### `decrypt(...)`
+`decrypt` takes the same arguments with `encryptedBytes` instead of `plainText`, and a `DecryptAuthenticationCallback` that receives the plain text.
 
-Strong biometric + decrypt using ciphertext + IV from `encrypt`.
-
-**Prerequisite:** prior `encrypt()` success for same alias  
-**Related:** `encrypt()`, `generateKey()`, `isBiometricChanged()`
-
-```kotlin
-aes.decrypt(
-    activity = this,
-    keyStoreAlias = "login_aes_key",
-    encryptedBytes = encryptedBytes,
-    ivKeyBytes = ivKeyBytes,
-    title = "Decrypt",
-    subTitle = "Strong Biometric",
-    description = "Authenticate to decrypt",
-    negativeText = "Cancel",
-    confirmationRequired = false,
-    callback = object : DecryptAuthenticationCallback {
-        override fun onSuccessAuthenticate(
-            plainText: String,
-        ) {}
-        override fun onFailedAuthenticate() {}
-        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
-    },
-)
-```
-
-### Certificates & StrongBox
-
-#### `getCertificate(alias)` / `getCertificateChain(alias)` / `getCertificateAlias(certificate)`
-
-Read certificate material (DER `ByteArray` / `List<ByteArray>`) for an existing key alias. `getCertificateAlias` returns `String?`.
-
-**Related:** `generateKey()`
-
-```kotlin
-val cert = aes.getCertificate("login_aes_key")
-val chain = aes.getCertificateChain("login_aes_key")
-```
-
-#### `isSupportStrongBox()`
-
-**Possible values:** `true` / `false`  
-**Related:** `generateKey(strongBoxBacked = ...)`
-
-```kotlin
-val strongBox = aes.isSupportStrongBox()
-```
+`keyStoreManager.deleteKey("login_aes_key")` removes the key.
 
 ---
 
