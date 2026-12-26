@@ -41,7 +41,13 @@ These come from Android and the underlying libraries, so they apply to every app
 
 Every example below runs inside a `FragmentActivity`. The steps shown are one way to order them; your app can do it differently. Keys are generated once, and generating again under a taken alias throws.
 
-The defaults ask for a strong biometric on every use and invalidate the key when a new biometric is enrolled.
+The defaults ask for a strong biometric on every use and invalidate the key when a new biometric is enrolled. To change them, pass a key config:
+
+```kotlin
+aes.generateKey("aes_key", AESKeyConfig(strongBoxBacked = true))
+```
+
+Each algorithm has its own: `AESKeyConfig`, `ECDSAKeyConfig`, `ED25519KeyConfig` and `RSAKeyConfig`. A prompt takes a `PromptConfig`; set `allowDeviceCredential` there too when the key allows it. `attestationChallenge` is a separate argument of `generateKey`.
 
 ### Check the device and show a prompt
 
@@ -53,11 +59,11 @@ val authenticator = MarkAuthenticator.create(this)
 if (authenticator.canAuthenticate(MarkAuthenticatorMethod.BIOMETRIC)) {
     authenticator.authenticateBiometric(
         activity = this,
-        title = "Sign in",
-        subTitle = null,
-        description = "Authenticate to continue",
-        negativeText = "Cancel",
-        confirmationRequired = true,
+        prompt = PromptConfig(
+            title = "Sign in",
+            description = "Authenticate to continue",
+            negativeText = "Cancel",
+        ),
         callback = object : WeakAuthenticationCallback {
             override fun onSuccessAuthenticate() {}
             override fun onFailedAuthenticate() {}
@@ -81,23 +87,15 @@ if (!keyStoreManager.isKeyExist("aes_key")) aes.generateKey("aes_key")
 
 aes.encrypt(
     activity = this,
-    keyStoreAlias = "aes_key",
-    plainText = "secret",
-    title = "Encrypt",
-    subTitle = null,
-    description = "Authenticate to encrypt",
-    negativeText = "Cancel",
+    request = AESEncryptRequest(keyStoreAlias = "aes_key", plainText = "secret"),
+    prompt = PromptConfig(title = "Encrypt", description = "Authenticate to encrypt", negativeText = "Cancel"),
     callback = object : EncryptAuthenticationCallback {
         override fun onSuccessAuthenticate(encryptedBytes: ByteArray) {
             // Store encryptedBytes. To read it back:
             aes.decrypt(
                 activity = this@MainActivity,
-                keyStoreAlias = "aes_key",
-                encryptedBytes = encryptedBytes,
-                title = "Decrypt",
-                subTitle = null,
-                description = "Authenticate to decrypt",
-                negativeText = "Cancel",
+                request = AESDecryptRequest(keyStoreAlias = "aes_key", encryptedBytes = encryptedBytes),
+                prompt = PromptConfig(title = "Decrypt", description = "Authenticate to decrypt", negativeText = "Cancel"),
                 callback = object : DecryptAuthenticationCallback {
                     override fun onSuccessAuthenticate(plainText: String) {}
                     override fun onFailedAuthenticate() {}
@@ -128,10 +126,7 @@ ecdsa.sign(
     activity = this,
     keyStoreAlias = "ecdsa_key",
     data = data,
-    title = "Sign",
-    subTitle = null,
-    description = "Authenticate to sign",
-    negativeText = "Cancel",
+    prompt = PromptConfig(title = "Sign", description = "Authenticate to sign", negativeText = "Cancel"),
     callback = object : SigningAuthenticationCallback {
         override fun onSuccessAuthenticate(signatureBytes: ByteArray) {
             // Send it to your server, or check it here. No prompt.
@@ -179,10 +174,7 @@ if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 activity = this,
                 keyStoreAlias = "rsa_key",
                 encryptedBytes = encryptedBytes,
-                title = "Decrypt",
-                subTitle = null,
-                description = "Authenticate to decrypt",
-                negativeText = "Cancel",
+                prompt = PromptConfig(title = "Decrypt", description = "Authenticate to decrypt", negativeText = "Cancel"),
                 callback = object : DecryptAuthenticationCallback {
                     override fun onSuccessAuthenticate(plainText: String) {}
                     override fun onFailedAuthenticate() {}
@@ -241,6 +233,6 @@ These are good practice, and the library does not force them on your app.
 
 - Keep the default of authenticating on every use for high-value data.
 - Verify signatures on your server, and sign a single-use challenge so a signature cannot be replayed.
-- With AES, pass `aad` (the same bytes to `encrypt` and `decrypt`) to tie a payload to its purpose.
+- With AES, pass `aad` in `AESEncryptRequest` and `AESDecryptRequest` (the same bytes) to tie a payload to its purpose.
 
 The [example app](app/src/main/java/com/fadlurahmanfdev/example) shows each feature on a device.

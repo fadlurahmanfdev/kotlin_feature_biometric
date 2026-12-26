@@ -12,6 +12,8 @@ import com.fadlurahmanfdev.crypto_vault.model.Ed25519KeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.ED25519KeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorED25519Operation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
@@ -36,10 +38,7 @@ internal class DefaultMarkAuthenticatorED25519Operation(
 
     override fun generateKey(
         keyStoreAlias: String,
-        userAuthenticationValiditySeconds: Int,
-        allowDeviceCredential: Boolean,
-        invalidatedByBiometricEnrollment: Boolean,
-        unlockedDeviceRequired: Boolean,
+        config: ED25519KeyConfig,
         attestationChallenge: ByteArray?,
     ): ByteArray =
         try {
@@ -49,15 +48,15 @@ internal class DefaultMarkAuthenticatorED25519Operation(
                     Ed25519KeyOptions(
                         protection =
                             KeyProtection(
-                                unlockedDeviceRequired = unlockedDeviceRequired,
-                                userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+                                unlockedDeviceRequired = config.unlockedDeviceRequired,
+                                userAuthenticationValiditySeconds = config.userAuthenticationValiditySeconds,
                                 userAuthenticationType =
-                                    if (allowDeviceCredential) {
+                                    if (config.allowDeviceCredential) {
                                         UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
                                     } else {
                                         UserAuthenticationType.BIOMETRIC_STRONG
                                     },
-                                invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                                invalidatedByBiometricEnrollment = config.invalidatedByBiometricEnrollment,
                             ),
                         attestationChallenge = attestationChallenge,
                     ),
@@ -77,31 +76,24 @@ internal class DefaultMarkAuthenticatorED25519Operation(
         activity: FragmentActivity,
         keyStoreAlias: String,
         data: ByteArray,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        prompt: PromptConfig,
         callback: SigningAuthenticationCallback,
-        allowDeviceCredential: Boolean,
-        confirmationRequired: Boolean,
     ) {
         val dataBytes = data.copyOf()
         promptDataSource.authenticateKey(
             activity = activity,
-            title = title,
-            subTitle = subTitle,
-            description = description,
-            negativeText = negativeText,
+            prompt = prompt,
             callback = callback,
-            keyMissingCode = ErrorConstant.KEY_PAIR_MISSING,
-            allowDeviceCredential = allowDeviceCredential,
-            confirmationRequired = confirmationRequired,
-            direct = { cryptoVaultED25519.sign(keyStoreAlias, dataBytes) },
-            start = {
-                val operation = cryptoVaultED25519.initSign(keyStoreAlias, dataBytes)
-                PendingKeyOperation(BiometricPrompt.CryptoObject(operation.signature), operation::finish)
-            },
-            onSuccess = { callback.onSuccessAuthenticate(it) },
+            operation =
+                KeyOperation(
+                    keyMissingCode = ErrorConstant.KEY_PAIR_MISSING,
+                    direct = { cryptoVaultED25519.sign(keyStoreAlias, dataBytes) },
+                    start = {
+                        val operation = cryptoVaultED25519.initSign(keyStoreAlias, dataBytes)
+                        PendingKeyOperation(BiometricPrompt.CryptoObject(operation.signature), operation::finish)
+                    },
+                    onSuccess = { callback.onSuccessAuthenticate(it) },
+                ),
         )
     }
 

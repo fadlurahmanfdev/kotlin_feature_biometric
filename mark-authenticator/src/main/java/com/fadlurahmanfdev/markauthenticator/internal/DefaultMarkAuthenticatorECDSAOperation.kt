@@ -10,6 +10,8 @@ import com.fadlurahmanfdev.crypto_vault.model.ECKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.ECDSAKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorECDSAOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
@@ -33,11 +35,7 @@ internal class DefaultMarkAuthenticatorECDSAOperation(
 
     override fun generateKey(
         keyStoreAlias: String,
-        userAuthenticationValiditySeconds: Int,
-        allowDeviceCredential: Boolean,
-        invalidatedByBiometricEnrollment: Boolean,
-        strongBoxBacked: Boolean,
-        unlockedDeviceRequired: Boolean,
+        config: ECDSAKeyConfig,
         attestationChallenge: ByteArray?,
     ): ByteArray =
         try {
@@ -47,16 +45,16 @@ internal class DefaultMarkAuthenticatorECDSAOperation(
                     ECKeyOptions(
                         protection =
                             KeyProtection(
-                                strongBoxBacked = strongBoxBacked,
-                                unlockedDeviceRequired = unlockedDeviceRequired,
-                                userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+                                strongBoxBacked = config.strongBoxBacked,
+                                unlockedDeviceRequired = config.unlockedDeviceRequired,
+                                userAuthenticationValiditySeconds = config.userAuthenticationValiditySeconds,
                                 userAuthenticationType =
-                                    if (allowDeviceCredential) {
+                                    if (config.allowDeviceCredential) {
                                         UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
                                     } else {
                                         UserAuthenticationType.BIOMETRIC_STRONG
                                     },
-                                invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                                invalidatedByBiometricEnrollment = config.invalidatedByBiometricEnrollment,
                             ),
                         attestationChallenge = attestationChallenge,
                     ),
@@ -76,31 +74,24 @@ internal class DefaultMarkAuthenticatorECDSAOperation(
         activity: FragmentActivity,
         keyStoreAlias: String,
         data: ByteArray,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        prompt: PromptConfig,
         callback: SigningAuthenticationCallback,
-        allowDeviceCredential: Boolean,
-        confirmationRequired: Boolean,
     ) {
         val dataBytes = data.copyOf()
         promptDataSource.authenticateKey(
             activity = activity,
-            title = title,
-            subTitle = subTitle,
-            description = description,
-            negativeText = negativeText,
+            prompt = prompt,
             callback = callback,
-            keyMissingCode = ErrorConstant.KEY_PAIR_MISSING,
-            allowDeviceCredential = allowDeviceCredential,
-            confirmationRequired = confirmationRequired,
-            direct = { cryptoVaultECDSA.sign(keyStoreAlias, dataBytes) },
-            start = {
-                val operation = cryptoVaultECDSA.initSign(keyStoreAlias, dataBytes)
-                PendingKeyOperation(BiometricPrompt.CryptoObject(operation.signature), operation::finish)
-            },
-            onSuccess = { callback.onSuccessAuthenticate(it) },
+            operation =
+                KeyOperation(
+                    keyMissingCode = ErrorConstant.KEY_PAIR_MISSING,
+                    direct = { cryptoVaultECDSA.sign(keyStoreAlias, dataBytes) },
+                    start = {
+                        val operation = cryptoVaultECDSA.initSign(keyStoreAlias, dataBytes)
+                        PendingKeyOperation(BiometricPrompt.CryptoObject(operation.signature), operation::finish)
+                    },
+                    onSuccess = { callback.onSuccessAuthenticate(it) },
+                ),
         )
     }
 

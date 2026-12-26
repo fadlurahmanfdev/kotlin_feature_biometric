@@ -1,6 +1,5 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
-import androidx.biometric.BiometricPrompt
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCipherOperation
 import com.fadlurahmanfdev.crypto_vault.api.encryption.CryptoVaultRSAOAEPAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
@@ -11,7 +10,10 @@ import com.fadlurahmanfdev.crypto_vault.model.RSAKeyInfo
 import com.fadlurahmanfdev.crypto_vault.model.RSAKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
+import com.fadlurahmanfdev.markauthenticator.config.RSAKeyConfig
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
+import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptRequest
 import io.mockk.Runs
 import io.mockk.every
 import io.mockk.just
@@ -44,7 +46,10 @@ class DefaultMarkAuthenticatorRSAOAEPOperationTest {
             )
         every { oaep.generateKey("alias", options) } returns byteArrayOf(1)
 
-        assertArrayEquals(byteArrayOf(1), sut.generateKey("alias", 0, false, true, false, false, 4096, null, null))
+        assertArrayEquals(
+            byteArrayOf(1),
+            sut.generateKey("alias", RSAKeyConfig(keySize = 4096, fallbackKeySize = null), null),
+        )
     }
 
     @Test
@@ -55,13 +60,11 @@ class DefaultMarkAuthenticatorRSAOAEPOperationTest {
         every { operation.finish() } returns "secret".toByteArray()
         every { oaep.decrypt("alias", any()) } throws failure(CryptoVaultErrorCode.USER_NOT_AUTHENTICATED)
         every { oaep.initDecrypt("alias", any()) } returns operation
-        val promptCallback = slot<BiometricPrompt.AuthenticationCallback>()
-        every {
-            prompt.authenticate(any(), any(), capture(promptCallback), any(), any(), any(), any(), any(), any())
-        } just Runs
+        val request = slot<PromptRequest>()
+        every { prompt.authenticate(capture(request)) } just Runs
 
-        sut.decrypt(mockk(), "alias", byteArrayOf(1), "title", null, "description", "cancel", callback, false, true)
-        promptCallback.captured.onAuthenticationSucceeded(mockk())
+        sut.decrypt(mockk(), "alias", byteArrayOf(1), PromptConfig("title", "description", "cancel"), callback)
+        request.captured.callback.onAuthenticationSucceeded(mockk())
 
         verify { callback.onSuccessAuthenticate("secret") }
     }

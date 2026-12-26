@@ -1,5 +1,9 @@
 package com.fadlurahmanfdev.example
 
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
+import com.fadlurahmanfdev.markauthenticator.config.AESKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.AESEncryptRequest
+import com.fadlurahmanfdev.markauthenticator.config.AESDecryptRequest
 import android.util.Base64
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.FeatureListActivity
@@ -37,10 +41,13 @@ class AesFeatureActivity : FeatureListActivity() {
         try {
             markAuthenticatorAES.generateKey(
                 keyStoreAlias = keyStoreAlias,
-                userAuthenticationValiditySeconds = 0, // authenticate on every use
-                allowDeviceCredential = false, // biometric only, no PIN/pattern/password
-                invalidatedByBiometricEnrollment = true, // a new biometric kills the key
-                strongBoxBacked = isStrongBoxSupported,
+                config =
+                    AESKeyConfig(
+                        userAuthenticationValiditySeconds = 0, // authenticate on every use
+                        allowDeviceCredential = false, // biometric only, no PIN/pattern/password
+                        invalidatedByBiometricEnrollment = true, // a new biometric kills the key
+                        strongBoxBacked = isStrongBoxSupported,
+                    ),
             )
             log("success: key generated")
         } catch (e: MarkAuthenticatorException) {
@@ -61,13 +68,18 @@ class AesFeatureActivity : FeatureListActivity() {
         log("encrypt(keyStoreAlias = $keyStoreAlias, plainText = $plainText, aad = $aad)")
         markAuthenticatorAES.encrypt(
             activity = this,
-            keyStoreAlias = keyStoreAlias,
-            plainText = plainText,
-            aad = aad.toByteArray(),
-            title = "Encrypt",
-            subTitle = null,
-            description = "Authenticate to encrypt the sample text.",
-            negativeText = "Cancel",
+            request =
+                AESEncryptRequest(
+                    keyStoreAlias = keyStoreAlias,
+                    plainText = plainText,
+                    aad = aad.toByteArray(),
+                ),
+            prompt =
+                PromptConfig(
+                    title = "Encrypt",
+                    description = "Authenticate to encrypt the sample text.",
+                    negativeText = "Cancel",
+                ),
             callback = object : EncryptAuthenticationCallback {
                 override fun onSuccessAuthenticate(encryptedBytes: ByteArray) {
                     this@AesFeatureActivity.encryptedBytes = encryptedBytes
@@ -95,13 +107,18 @@ class AesFeatureActivity : FeatureListActivity() {
         log("decrypt(keyStoreAlias = $keyStoreAlias, aad = $aad)")
         markAuthenticatorAES.decrypt(
             activity = this,
-            keyStoreAlias = keyStoreAlias,
-            encryptedBytes = encryptedBytes,
-            aad = aad.toByteArray(),
-            title = "Decrypt",
-            subTitle = null,
-            description = "Authenticate to decrypt the sample text.",
-            negativeText = "Cancel",
+            request =
+                AESDecryptRequest(
+                    keyStoreAlias = keyStoreAlias,
+                    encryptedBytes = encryptedBytes,
+                    aad = aad.toByteArray(),
+                ),
+            prompt =
+                PromptConfig(
+                    title = "Decrypt",
+                    description = "Authenticate to decrypt the sample text.",
+                    negativeText = "Cancel",
+                ),
             callback = object : DecryptAuthenticationCallback {
                 override fun onSuccessAuthenticate(plainText: String) {
                     logResult("success: $plainText")

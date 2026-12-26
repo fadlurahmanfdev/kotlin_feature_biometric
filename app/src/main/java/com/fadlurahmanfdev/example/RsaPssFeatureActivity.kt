@@ -1,5 +1,7 @@
 package com.fadlurahmanfdev.example
 
+import com.fadlurahmanfdev.markauthenticator.config.RSAKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import android.util.Base64
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.FeatureListActivity
@@ -39,10 +41,13 @@ class RsaPssFeatureActivity : FeatureListActivity() {
             try {
                 val publicKey = markAuthenticatorRSAPSS.generateKey(
                     keyStoreAlias = keyStoreAlias,
-                    userAuthenticationValiditySeconds = 0, // authenticate on every use
-                    allowDeviceCredential = false, // biometric only, no PIN/pattern/password
-                    invalidatedByBiometricEnrollment = true, // a new biometric kills the key
-                    strongBoxBacked = isStrongBoxSupported, // StrongBox only makes 2048-bit keys
+                    config =
+                        RSAKeyConfig(
+                            userAuthenticationValiditySeconds = 0, // authenticate on every use
+                            allowDeviceCredential = false, // biometric only, no PIN/pattern/password
+                            invalidatedByBiometricEnrollment = true, // a new biometric kills the key
+                            strongBoxBacked = isStrongBoxSupported, // StrongBox only makes 2048-bit keys
+                        ),
                 )
                 log("success: public key = ${publicKey.toBase64()}")
                 log("getKeyProtectionLevel() = ${keyStoreManager.getKeyProtectionLevel(keyStoreAlias)}")
@@ -59,10 +64,12 @@ class RsaPssFeatureActivity : FeatureListActivity() {
             activity = this,
             keyStoreAlias = keyStoreAlias,
             data = message.toByteArray(),
-            title = "Sign",
-            subTitle = null,
-            description = "Authenticate to sign the sample message.",
-            negativeText = "Cancel",
+            prompt =
+                PromptConfig(
+                    title = "Sign",
+                    description = "Authenticate to sign the sample message.",
+                    negativeText = "Cancel",
+                ),
             callback = object : SigningAuthenticationCallback {
                 override fun onSuccessAuthenticate(signatureBytes: ByteArray) {
                     this@RsaPssFeatureActivity.signatureBytes = signatureBytes

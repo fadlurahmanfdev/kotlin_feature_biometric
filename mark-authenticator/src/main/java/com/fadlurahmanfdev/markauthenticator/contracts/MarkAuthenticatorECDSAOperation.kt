@@ -2,17 +2,15 @@ package com.fadlurahmanfdev.markauthenticator.contracts
 
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.ECDSAKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 
 /** Operation contract for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorECDSA]. */
 interface MarkAuthenticatorECDSAOperation {
     /** Creates the key. */
     fun generateKey(
         keyStoreAlias: String,
-        userAuthenticationValiditySeconds: Int,
-        allowDeviceCredential: Boolean,
-        invalidatedByBiometricEnrollment: Boolean,
-        strongBoxBacked: Boolean,
-        unlockedDeviceRequired: Boolean,
+        config: ECDSAKeyConfig,
         attestationChallenge: ByteArray?,
     ): ByteArray
 
@@ -21,13 +19,8 @@ interface MarkAuthenticatorECDSAOperation {
         activity: FragmentActivity,
         keyStoreAlias: String,
         data: ByteArray,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        prompt: PromptConfig,
         callback: SigningAuthenticationCallback,
-        allowDeviceCredential: Boolean,
-        confirmationRequired: Boolean,
     )
 
     /** Checks a signature. No prompt. */

@@ -12,6 +12,10 @@ import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.AESDecryptRequest
+import com.fadlurahmanfdev.markauthenticator.config.AESEncryptRequest
+import com.fadlurahmanfdev.markauthenticator.config.AESKeyConfig
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorAESOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
@@ -35,11 +39,7 @@ internal class DefaultMarkAuthenticatorAESOperation(
 
     override fun generateKey(
         keyStoreAlias: String,
-        userAuthenticationValiditySeconds: Int,
-        allowDeviceCredential: Boolean,
-        invalidatedByBiometricEnrollment: Boolean,
-        strongBoxBacked: Boolean,
-        unlockedDeviceRequired: Boolean,
+        config: AESKeyConfig,
     ) {
         try {
             // The vault refuses a taken alias itself, checking and creating under one lock.
@@ -49,16 +49,16 @@ internal class DefaultMarkAuthenticatorAESOperation(
                     AESKeyOptions(
                         protection =
                             KeyProtection(
-                                strongBoxBacked = strongBoxBacked,
-                                unlockedDeviceRequired = unlockedDeviceRequired,
-                                userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
+                                strongBoxBacked = config.strongBoxBacked,
+                                unlockedDeviceRequired = config.unlockedDeviceRequired,
+                                userAuthenticationValiditySeconds = config.userAuthenticationValiditySeconds,
                                 userAuthenticationType =
-                                    if (allowDeviceCredential) {
+                                    if (config.allowDeviceCredential) {
                                         UserAuthenticationType.BIOMETRIC_STRONG_OR_DEVICE_CREDENTIAL
                                     } else {
                                         UserAuthenticationType.BIOMETRIC_STRONG
                                     },
-                                invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
+                                invalidatedByBiometricEnrollment = config.invalidatedByBiometricEnrollment,
                             ),
                     ),
             )
@@ -76,63 +76,47 @@ internal class DefaultMarkAuthenticatorAESOperation(
 
     override fun encrypt(
         activity: FragmentActivity,
-        keyStoreAlias: String,
-        plainText: String,
-        aad: ByteArray,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        request: AESEncryptRequest,
+        prompt: PromptConfig,
         callback: EncryptAuthenticationCallback,
-        allowDeviceCredential: Boolean,
-        confirmationRequired: Boolean,
     ) {
-        val plainTextBytes = plainText.toByteArray()
-        val aadBytes = aad.copyOf()
+        val keyStoreAlias = request.keyStoreAlias
+        val plainTextBytes = request.plainText.toByteArray()
+        val aadBytes = request.aad.copyOf()
         promptDataSource.authenticateKey(
             activity = activity,
-            title = title,
-            subTitle = subTitle,
-            description = description,
-            negativeText = negativeText,
+            prompt = prompt,
             callback = callback,
-            keyMissingCode = ErrorConstant.SECRET_KEY_MISSING,
-            allowDeviceCredential = allowDeviceCredential,
-            confirmationRequired = confirmationRequired,
-            direct = { cryptoVaultAES.encrypt(keyStoreAlias, plainTextBytes, aadBytes) },
-            start = { cryptoVaultAES.initEncrypt(keyStoreAlias, plainTextBytes, aadBytes).toPending() },
-            onSuccess = { callback.onSuccessAuthenticate(it) },
+            operation =
+                KeyOperation(
+                    keyMissingCode = ErrorConstant.SECRET_KEY_MISSING,
+                    direct = { cryptoVaultAES.encrypt(keyStoreAlias, plainTextBytes, aadBytes) },
+                    start = { cryptoVaultAES.initEncrypt(keyStoreAlias, plainTextBytes, aadBytes).toPending() },
+                    onSuccess = { callback.onSuccessAuthenticate(it) },
+                ),
         )
     }
 
     override fun decrypt(
         activity: FragmentActivity,
-        keyStoreAlias: String,
-        encryptedBytes: ByteArray,
-        aad: ByteArray,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        request: AESDecryptRequest,
+        prompt: PromptConfig,
         callback: DecryptAuthenticationCallback,
-        allowDeviceCredential: Boolean,
-        confirmationRequired: Boolean,
     ) {
-        val payloadBytes = encryptedBytes.copyOf()
-        val aadBytes = aad.copyOf()
+        val keyStoreAlias = request.keyStoreAlias
+        val payloadBytes = request.encryptedBytes.copyOf()
+        val aadBytes = request.aad.copyOf()
         promptDataSource.authenticateKey(
             activity = activity,
-            title = title,
-            subTitle = subTitle,
-            description = description,
-            negativeText = negativeText,
+            prompt = prompt,
             callback = callback,
-            keyMissingCode = ErrorConstant.SECRET_KEY_MISSING,
-            allowDeviceCredential = allowDeviceCredential,
-            confirmationRequired = confirmationRequired,
-            direct = { cryptoVaultAES.decrypt(keyStoreAlias, payloadBytes, aadBytes) },
-            start = { cryptoVaultAES.initDecrypt(keyStoreAlias, payloadBytes, aadBytes).toPending() },
-            onSuccess = { callback.onSuccessAuthenticate(it.decodeToString()) },
+            operation =
+                KeyOperation(
+                    keyMissingCode = ErrorConstant.SECRET_KEY_MISSING,
+                    direct = { cryptoVaultAES.decrypt(keyStoreAlias, payloadBytes, aadBytes) },
+                    start = { cryptoVaultAES.initDecrypt(keyStoreAlias, payloadBytes, aadBytes).toPending() },
+                    onSuccess = { callback.onSuccessAuthenticate(it.decodeToString()) },
+                ),
         )
     }
 

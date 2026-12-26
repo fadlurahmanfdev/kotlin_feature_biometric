@@ -6,6 +6,7 @@ import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
 import com.fadlurahmanfdev.crypto_vault.model.KeyProtection
 import com.fadlurahmanfdev.crypto_vault.model.RSAKeyOptions
 import com.fadlurahmanfdev.crypto_vault.model.UserAuthenticationType
+import com.fadlurahmanfdev.markauthenticator.config.RSAKeyConfig
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
@@ -37,7 +38,10 @@ class DefaultMarkAuthenticatorRSAPSSOperationTest {
             )
         every { pss.generateKey("alias", options) } returns byteArrayOf(2)
 
-        assertArrayEquals(byteArrayOf(2), sut.generateKey("alias", 0, false, true, false, false, 4096, null, null))
+        assertArrayEquals(
+            byteArrayOf(2),
+            sut.generateKey("alias", RSAKeyConfig(keySize = 4096, fallbackKeySize = null), null),
+        )
     }
 
     @Test
@@ -46,7 +50,7 @@ class DefaultMarkAuthenticatorRSAPSSOperationTest {
 
         val error =
             assertThrows(MarkAuthenticatorException::class.java) {
-                sut.generateKey("alias", 0, false, true, false, false, 3072, 2048, null)
+                sut.generateKey("alias", RSAKeyConfig(), null)
             }
 
         assertEquals(ErrorConstant.KEY_PAIR_ALREADY_EXIST, error.code)

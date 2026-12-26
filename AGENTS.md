@@ -42,7 +42,7 @@ Sort every point about a feature into one of these, and label it as such in docs
 - Give API functions and models simple names that are easy to remember. Prefer the maintainer's own names.
 - Add KDoc to every public API and every model the consumer uses.
 - An exception carries a minimal set of fields: `code: String`, `message: String`, `cause: Throwable`.
-- Package layout: `api`, `core`, `domain`, `internal`. `api` depends on `core`, `domain` and `internal`. `internal` depends on `core` and `domain`. `core` and `domain` are independent. (Today the packages are `api`, `contracts`, `callback`, `enums`, `exception` and `internal`.)
+- Package layout: `api`, `core`, `domain`, `internal`. `api` depends on `core`, `domain` and `internal`. `internal` depends on `core` and `domain`. `core` and `domain` are independent. (Today the packages are `api`, `config`, `contracts`, `callback`, `enums`, `exception` and `internal`.)
 
 ## Documentation and tests
 

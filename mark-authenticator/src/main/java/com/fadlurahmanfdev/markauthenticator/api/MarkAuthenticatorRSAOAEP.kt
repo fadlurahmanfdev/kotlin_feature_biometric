@@ -5,6 +5,8 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.fragment.app.FragmentActivity
 import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.config.PromptConfig
+import com.fadlurahmanfdev.markauthenticator.config.RSAKeyConfig
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorRSAOAEPOperation
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorRSAOAEPOperation
@@ -34,17 +36,7 @@ class MarkAuthenticatorRSAOAEP internal constructor(
      * Generates an RSA decryption key. This takes seconds, so call it off the main thread.
      *
      * @param keyStoreAlias Name to store the new key under. It must not be in use.
-     * @param userAuthenticationValiditySeconds `0` asks the user to authenticate for every use. A positive value
-     *   keeps the key usable for that many seconds after they authenticate.
-     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key.
-     * @param invalidatedByBiometricEnrollment Invalidates the key when a new biometric is enrolled. Android ignores
-     *   this when [allowDeviceCredential] is `true`.
-     * @param strongBoxBacked Keeps the key in StrongBox (Android 9 or newer). Check
-     *   [MarkAuthenticator.isSupportStrongBox] first.
-     * @param unlockedDeviceRequired Lets the key work only while the device is unlocked (Android 9 or newer).
-     * @param keySize Key size in bits: 2048, 3072 or 4096.
-     * @param fallbackKeySize Size to use when the device cannot make [keySize] (StrongBox only makes 2048). `null`
-     *   fails instead.
+     * @param config How the key is protected. See [RSAKeyConfig].
      * @param attestationChallenge Challenge from your server. When set, Android attests the key, and
      *   [MarkAuthenticatorKeyStoreManager.getCertificateChain] returns the proof. `null` skips attestation.
      * @return The public key, X.509 DER encoded.
@@ -54,26 +46,9 @@ class MarkAuthenticatorRSAOAEP internal constructor(
      */
     fun generateKey(
         keyStoreAlias: String,
-        userAuthenticationValiditySeconds: Int = 0,
-        allowDeviceCredential: Boolean = false,
-        invalidatedByBiometricEnrollment: Boolean = true,
-        strongBoxBacked: Boolean = false,
-        unlockedDeviceRequired: Boolean = false,
-        keySize: Int = 3072,
-        fallbackKeySize: Int? = 2048,
+        config: RSAKeyConfig = RSAKeyConfig(),
         attestationChallenge: ByteArray? = null,
-    ): ByteArray =
-        operation.generateKey(
-            keyStoreAlias = keyStoreAlias,
-            userAuthenticationValiditySeconds = userAuthenticationValiditySeconds,
-            allowDeviceCredential = allowDeviceCredential,
-            invalidatedByBiometricEnrollment = invalidatedByBiometricEnrollment,
-            strongBoxBacked = strongBoxBacked,
-            unlockedDeviceRequired = unlockedDeviceRequired,
-            keySize = keySize,
-            fallbackKeySize = fallbackKeySize,
-            attestationChallenge = attestationChallenge,
-        )
+    ): ByteArray = operation.generateKey(keyStoreAlias, config, attestationChallenge)
 
     /**
      * Encrypts text with the public key, so no prompt is shown.
@@ -104,39 +79,16 @@ class MarkAuthenticatorRSAOAEP internal constructor(
      * @param activity Activity that hosts the biometric prompt.
      * @param keyStoreAlias Name of the key in Android KeyStore.
      * @param encryptedBytes Bytes returned by [encrypt].
-     * @param title Title of the prompt.
-     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
-     * @param description Text that tells the user why they are asked to authenticate.
-     * @param negativeText Label of the cancel button. Not shown when the prompt offers the device credential.
+     * @param prompt What the prompt shows and accepts.
      * @param callback Receives the plain text, a failed attempt, a cancellation or an error.
-     * @param allowDeviceCredential Also lets the screen lock PIN, pattern or password unlock the key. The key must
-     *   have been generated with the same option.
-     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
-     *   ignore it.
      */
     fun decrypt(
         activity: FragmentActivity,
         keyStoreAlias: String,
         encryptedBytes: ByteArray,
-        title: String,
-        subTitle: String?,
-        description: String,
-        negativeText: String,
+        prompt: PromptConfig,
         callback: DecryptAuthenticationCallback,
-        allowDeviceCredential: Boolean = false,
-        confirmationRequired: Boolean = true,
-    ) = operation.decrypt(
-        activity = activity,
-        keyStoreAlias = keyStoreAlias,
-        encryptedBytes = encryptedBytes,
-        title = title,
-        subTitle = subTitle,
-        description = description,
-        negativeText = negativeText,
-        callback = callback,
-        allowDeviceCredential = allowDeviceCredential,
-        confirmationRequired = confirmationRequired,
-    )
+    ) = operation.decrypt(activity, keyStoreAlias, encryptedBytes, prompt, callback)
 
     /**
      * Checks whether Android has permanently invalidated the key. If it has, delete the key and generate a new one.
