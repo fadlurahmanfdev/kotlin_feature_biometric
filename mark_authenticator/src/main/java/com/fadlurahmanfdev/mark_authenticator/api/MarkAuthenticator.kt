@@ -114,8 +114,6 @@ class MarkAuthenticator internal constructor(
         callback = callback,
     )
 
-
-
     /**
      * Returns whether the device supports StrongBox-backed KeyStore keys.
      *
@@ -129,5 +127,4 @@ class MarkAuthenticator internal constructor(
      * crypto-bound flows that may return [MarkAuthenticationStatus] values.
      */
     fun isSupportStrongBox(): Boolean = deviceCapabilityDataSource.isSupportStrongBox()
-
 }
