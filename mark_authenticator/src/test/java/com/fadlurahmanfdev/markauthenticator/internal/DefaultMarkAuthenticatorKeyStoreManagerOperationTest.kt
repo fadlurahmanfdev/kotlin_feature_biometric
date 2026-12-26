@@ -53,6 +53,15 @@ class DefaultMarkAuthenticatorKeyStoreManagerOperationTest {
     }
 
     @Test
+    fun `getCertificateChain returns the vault answer and maps failure`() {
+        every { certificates.getCertificateChain("alias") } returns listOf(byteArrayOf(1))
+        assertArrayEquals(byteArrayOf(1), sut.getCertificateChain("alias").single())
+
+        every { certificates.getCertificateChain("alias") } throws failure(CryptoVaultErrorCode.KEY_NOT_FOUND)
+        assertEquals(ErrorConstant.SECRET_KEY_MISSING, codeOf { sut.getCertificateChain("alias") })
+    }
+
+    @Test
     fun `deleteKey skips a missing key`() {
         every { vault.isKeyExist("alias") } returns false
 

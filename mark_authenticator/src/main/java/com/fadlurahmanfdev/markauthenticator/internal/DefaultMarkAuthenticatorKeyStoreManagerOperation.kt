@@ -39,6 +39,9 @@ internal class DefaultMarkAuthenticatorKeyStoreManagerOperation(
     override fun getCertificate(keyStoreAlias: String): ByteArray =
         read { certificateManager.getCertificate(keyStoreAlias) }
 
+    override fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
+        read { certificateManager.getCertificateChain(keyStoreAlias) }
+
     private fun <T> read(block: () -> T): T =
         try {
             block()

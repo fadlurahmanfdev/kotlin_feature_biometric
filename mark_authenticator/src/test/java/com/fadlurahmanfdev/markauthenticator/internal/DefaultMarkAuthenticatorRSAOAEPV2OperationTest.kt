@@ -1,7 +1,6 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
 import androidx.biometric.BiometricPrompt
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCipherOperation
 import com.fadlurahmanfdev.crypto_vault.api.encryption.CryptoVaultRSAOAEPAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
@@ -27,7 +26,7 @@ import javax.crypto.Cipher
 class DefaultMarkAuthenticatorRSAOAEPV2OperationTest {
     private val oaep = mockk<CryptoVaultRSAOAEPAndroidKeyStore>()
     private val prompt = mockk<PromptDataSource>(relaxed = true)
-    private val sut = DefaultMarkAuthenticatorRSAOAEPV2Operation(oaep, mockk<CryptoVaultCertificateManager>(), prompt)
+    private val sut = DefaultMarkAuthenticatorRSAOAEPV2Operation(oaep, prompt)
 
     private fun failure(code: CryptoVaultErrorCode) = CryptoVaultException(code, "message")
 

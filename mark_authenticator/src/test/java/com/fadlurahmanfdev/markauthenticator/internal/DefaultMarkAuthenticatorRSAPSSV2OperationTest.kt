@@ -1,6 +1,5 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultRSAPSSAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
@@ -20,7 +19,7 @@ import org.junit.Test
 class DefaultMarkAuthenticatorRSAPSSV2OperationTest {
     private val pss = mockk<CryptoVaultRSAPSSAndroidKeyStore>()
     private val prompt = mockk<PromptDataSource>(relaxed = true)
-    private val sut = DefaultMarkAuthenticatorRSAPSSV2Operation(pss, mockk<CryptoVaultCertificateManager>(), prompt)
+    private val sut = DefaultMarkAuthenticatorRSAPSSV2Operation(pss, prompt)
 
     private fun failure(code: CryptoVaultErrorCode) = CryptoVaultException(code, "message")
 

@@ -29,7 +29,7 @@ class MarkAuthenticatorED25519V2 internal constructor(
     /**
      * Generates a signing key under [keyStoreAlias] and returns its raw 32-byte public key. The options are
      * those of [MarkAuthenticatorAESV2.generateKey] except `strongBoxBacked` (StrongBox has no Ed25519), plus
-     * [attestationChallenge]: when set, Android attests the key and [getCertificateChain] returns the proof.
+     * [attestationChallenge]: when set, Android attests the key and [MarkAuthenticatorKeyStoreManager.getCertificateChain] returns the proof.
      *
      * Throws [MarkAuthenticatorException] with `KEY_PAIR_ALREADY_EXIST` when the alias is taken (the existing
      * key is kept), or `UNABLE_SECURE_AUTHENTICATE` when the key cannot be generated.
@@ -89,10 +89,6 @@ class MarkAuthenticatorED25519V2 internal constructor(
      */
     fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
         operation.verify(keyStoreAlias, data, signatureBytes)
-
-    /** Returns the certificate chain (DER) of the key, leaf first. It proves nothing until a server checks it. */
-    fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
-        operation.getCertificateChain(keyStoreAlias)
 
     /**
      * Returns `true` when Android permanently invalidated the key under [keyStoreAlias]: delete it and generate

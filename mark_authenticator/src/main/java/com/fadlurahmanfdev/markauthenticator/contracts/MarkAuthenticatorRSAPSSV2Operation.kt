@@ -32,7 +32,5 @@ interface MarkAuthenticatorRSAPSSV2Operation {
 
     fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean
 
-    fun getCertificateChain(keyStoreAlias: String): List<ByteArray>
-
     fun isBiometricChanged(keyStoreAlias: String): Boolean
 }

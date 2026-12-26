@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultED25519AndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
@@ -23,7 +22,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDa
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 internal class DefaultMarkAuthenticatorED25519V2Operation(
     private val cryptoVaultED25519: CryptoVaultED25519AndroidKeyStore,
-    private val certificateManager: CryptoVaultCertificateManager,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorED25519V2Operation {
 
@@ -31,7 +29,6 @@ internal class DefaultMarkAuthenticatorED25519V2Operation(
         fun create(context: Context): MarkAuthenticatorED25519V2Operation =
             DefaultMarkAuthenticatorED25519V2Operation(
                 cryptoVaultED25519 = CryptoVaultED25519AndroidKeyStore.create(),
-                certificateManager = CryptoVaultCertificateManager.create(),
                 promptDataSource = AndroidPromptDataSource(context),
             )
     }
@@ -107,13 +104,6 @@ internal class DefaultMarkAuthenticatorED25519V2Operation(
     override fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
         try {
             cryptoVaultED25519.verify(keyStoreAlias, data, signatureBytes)
-        } catch (e: CryptoVaultException) {
-            throw e.toMarkAuthenticatorException(ErrorConstant.KEY_PAIR_MISSING)
-        }
-
-    override fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
-        try {
-            certificateManager.getCertificateChain(keyStoreAlias)
         } catch (e: CryptoVaultException) {
             throw e.toMarkAuthenticatorException(ErrorConstant.KEY_PAIR_MISSING)
         }

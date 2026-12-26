@@ -3,7 +3,6 @@ package com.fadlurahmanfdev.markauthenticator.internal
 import android.content.Context
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultECDSAAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
@@ -20,7 +19,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDa
 
 internal class DefaultMarkAuthenticatorECDSAV2Operation(
     private val cryptoVaultECDSA: CryptoVaultECDSAAndroidKeyStore,
-    private val certificateManager: CryptoVaultCertificateManager,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorECDSAV2Operation {
 
@@ -28,7 +26,6 @@ internal class DefaultMarkAuthenticatorECDSAV2Operation(
         fun create(context: Context): MarkAuthenticatorECDSAV2Operation =
             DefaultMarkAuthenticatorECDSAV2Operation(
                 cryptoVaultECDSA = CryptoVaultECDSAAndroidKeyStore.create(),
-                certificateManager = CryptoVaultCertificateManager.create(),
                 promptDataSource = AndroidPromptDataSource(context),
             )
     }
@@ -106,13 +103,6 @@ internal class DefaultMarkAuthenticatorECDSAV2Operation(
     override fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean =
         try {
             cryptoVaultECDSA.verify(keyStoreAlias, data, signatureBytes)
-        } catch (e: CryptoVaultException) {
-            throw e.toMarkAuthenticatorException(ErrorConstant.KEY_PAIR_MISSING)
-        }
-
-    override fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
-        try {
-            certificateManager.getCertificateChain(keyStoreAlias)
         } catch (e: CryptoVaultException) {
             throw e.toMarkAuthenticatorException(ErrorConstant.KEY_PAIR_MISSING)
         }

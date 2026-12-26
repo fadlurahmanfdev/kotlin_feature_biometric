@@ -1,7 +1,6 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
 import androidx.biometric.BiometricPrompt
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultSignatureOperation
 import com.fadlurahmanfdev.crypto_vault.api.signing.CryptoVaultECDSAAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
@@ -29,7 +28,7 @@ import java.security.Signature
 class DefaultMarkAuthenticatorECDSAV2OperationTest {
     private val vault = mockk<CryptoVaultECDSAAndroidKeyStore>()
     private val prompt = mockk<PromptDataSource>(relaxed = true)
-    private val sut = DefaultMarkAuthenticatorECDSAV2Operation(vault, mockk<CryptoVaultCertificateManager>(), prompt)
+    private val sut = DefaultMarkAuthenticatorECDSAV2Operation(vault, prompt)
     private val callback = mockk<SigningAuthenticationCallback>(relaxed = true)
 
     private fun sign() =
