@@ -118,7 +118,6 @@ Normalized status for a method.
 - `NONE_ENROLLED`
 - `SECURITY_UPDATE_REQUIRED`
 - `UNKNOWN`
-- `UNSUPPORTED_OS_VERSION` (deprecated; not returned with minSdk 24)
 
 **Related:** `canAuthenticate()`, `isBiometricEnrolled()`, `isDeviceCredentialEnrolled()`
 
@@ -284,9 +283,6 @@ Applies to: `authenticateBiometric`, `authenticateDeviceCredential`, `encrypt`, 
 Failures use `MarkAuthenticatorException(code, message, cause)`.
 
 **Possible library `code` values:**
-- `CRYPTO_OBJECT_MISSING`
-- `CRYPTO_OBJECT_SIGNATURE_MISSING`
-- `CIPHER_MISSING`
 - `KEY_PAIR_MISSING`
 - `KEY_PAIR_ALREADY_EXIST`
 - `UNABLE_FETCH_GET_SECRET_KEY`
@@ -295,8 +291,6 @@ Failures use `MarkAuthenticatorException(code, message, cause)`.
 - `UNABLE_SECURE_AUTHENTICATE`
 - `KEY_PERMANENTLY_INVALIDATED`
 - `UNABLE_TO_DELETE_SECRET_KEY`
-- `UNABLE_TO_DELETE_KEY_PAIR`
-- `UNABLE_TO_DETECT_BIOMETRIC_CHANGE`
 - `BAD_PADDING`
 - platform biometric error codes as strings (from `BiometricPrompt`)
 
