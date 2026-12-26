@@ -1,6 +1,6 @@
 # Mark Authenticator
 
-Android Kotlin library for biometric / device-credential authentication and KeyStore-backed AES encrypt-decrypt and EC signing-verify flows.
+Android Kotlin library for biometric / device-credential authentication and KeyStore-backed AES encrypt-decrypt and signing-verify flows.
 
 **minSdk:** 24
 
@@ -16,7 +16,6 @@ Android Kotlin library for biometric / device-credential authentication and KeyS
 | `MarkAuthenticatorRSAOAEPV2` | RSA-OAEP key + encrypt, biometric decrypt (Android 15+) |
 | `MarkAuthenticatorRSAPSSV2` | RSA-PSS key + biometric sign, verify |
 | `MarkAuthenticatorKeyStoreManager` | Key exists, protection level, delete |
-| `MarkAuthenticatorEC` | EC key pair + strong-biometric signing / verify |
 
 ## Install
 
@@ -33,7 +32,7 @@ val checker = MarkAuthenticatorChecker.create(context)
 val authenticator = MarkAuthenticator.create(context)
 val aes = MarkAuthenticatorAESV2.create(context)
 val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
-val ec = MarkAuthenticatorEC.create(context)
+val ecdsa = MarkAuthenticatorECDSAV2.create(context)
 ```
 
 ---
@@ -131,11 +130,11 @@ val status = checker.checkAuthenticatorStatus(MarkAuthenticatorMethod.BIOMETRIC)
 
 #### `checkSecureAuthentication()`
 
-Status for **strong** biometric (needed by AES/EC crypto prompts).
+Status for **strong** biometric (needed by key-bound crypto prompts).
 
 **Possible return values:** same as `checkAuthenticatorStatus`
 
-**Related:** `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorAESV2.decrypt()`, `MarkAuthenticatorEC.signing()`
+**Related:** `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorAESV2.decrypt()`, `MarkAuthenticatorECDSAV2.sign()`
 
 ```kotlin
 val strongStatus = checker.checkSecureAuthentication()
@@ -174,7 +173,7 @@ Shows weak biometric prompt. Does **not** bind to KeyStore crypto.
 
 **Related:**
 - Before: `MarkAuthenticatorChecker.canAuthenticate(BIOMETRIC)` / `isBiometricEnrolled()`
-- Strong crypto: `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorEC.signing()`
+- Strong crypto: `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorECDSAV2.sign()`
 
 ```kotlin
 authenticator.authenticateBiometric(
@@ -226,7 +225,7 @@ Whether StrongBox-backed KeyStore is available.
 
 **Possible values:** `true` / `false`
 
-**Related:** `MarkAuthenticatorAESV2.generateKey(strongBoxBacked = ...)`, `MarkAuthenticatorEC.generateKey(strongBoxBacked = ...)`
+**Related:** `MarkAuthenticatorAESV2.generateKey(strongBoxBacked = ...)`, `MarkAuthenticatorECDSAV2.generateKey(strongBoxBacked = ...)`
 
 ```kotlin
 val strongBox = authenticator.isSupportStrongBox()
@@ -269,142 +268,6 @@ aes.encrypt(
 
 ---
 
-## 4. `MarkAuthenticatorEC` — signing / verify
-
-**Recommended flow:** `generateKey` → `signing` → `verify` → optional `deleteKey` / `isBiometricChanged`
-
-### Key lifecycle
-
-#### `generateKey(...)`
-
-Creates EC key pair for signing (`PURPOSE_SIGN`).
-
-**Possible values (selected params):**
-- `strongBoxBacked`: `true` / `false`
-- `userAuthenticationValiditySeconds`: `> 0` (default `30`), see AES above
-
-**Returns:** public key as X.509 DER `ByteArray`
-
-**Throws:** `MarkAuthenticatorException` with `KEY_PAIR_ALREADY_EXIST` when alias exists
-
-**Related:** `isKeyExist()`, `signing()`, `verify()`, `deleteKey()`, `getCertificate()`
-
-```kotlin
-if (!ec.isKeyExist("tx_signing_key")) {
-    val publicKey = ec.generateKey(
-        keyStoreAlias = "tx_signing_key",
-        strongBoxBacked = authenticator.isSupportStrongBox(),
-        userAuthenticationValiditySeconds = 30,
-    )
-    // share publicKey with backend if needed
-}
-```
-
-#### `isKeyExist(keyStoreAlias)`
-
-**Possible values:** `true` / `false`  
-**Related:** `generateKey()`, `signing()`, `deleteKey()`
-
-```kotlin
-val exists = ec.isKeyExist("tx_signing_key")
-```
-
-#### `deleteKey(keyStoreAlias)`
-
-Deletes EC key pair (no-op if missing).  
-**Related:** `generateKey()`, `isBiometricChanged()`
-
-```kotlin
-ec.deleteKey("tx_signing_key")
-```
-
-#### `isBiometricChanged(keyStoreAlias)`
-
-**Possible values:** `true` / `false`  
-**Related:** `deleteKey()` → `generateKey()` → re-register public key → `signing()`
-
-```kotlin
-val changed = ec.isBiometricChanged("tx_signing_key")
-```
-
-### Crypto operations
-
-#### `signing(...)`
-
-Strong biometric + sign UTF-8 text with EC private key.
-
-**Prerequisite:** `generateKey()` for same alias  
-**Related:** `generateKey()`, `verify()`, `isBiometricChanged()`
-
-**Possible callback outcomes (`SigningAuthenticationCallback`):**
-- success → `signatureBytes`
-- failed / canceled / error
-
-```kotlin
-ec.signing(
-    activity = this,
-    keyStoreAlias = "tx_signing_key",
-    text = "challenge-or-payload",
-    title = "Sign",
-    subTitle = "Strong Biometric",
-    description = "Authenticate to sign",
-    negativeText = "Cancel",
-    confirmationRequired = true,
-    callback = object : SigningAuthenticationCallback {
-        override fun onSuccessAuthenticate(
-            signatureBytes: ByteArray,
-        ) {
-            // send signatureBytes to backend, or keep for verify()
-        }
-        override fun onFailedAuthenticate() {}
-        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
-    },
-)
-```
-
-#### `verify(...)`
-
-Biometric presence gate + public-key verify of `signatureBytes` for `text`.
-
-**Prerequisite:** `generateKey()` and a prior `signing()` for the same text/alias  
-**Related:** `generateKey()`, `signing()`, `isKeyExist()`
-
-**Possible callback outcomes (`VerifySigningAuthenticationCallback`):**
-- `onSuccessAuthenticate(isVerify = true)` — valid signature
-- `onSuccessAuthenticate(isVerify = false)` — invalid signature
-- failed / canceled / error
-
-```kotlin
-ec.verify(
-    activity = this,
-    keyStoreAlias = "tx_signing_key",
-    text = "challenge-or-payload",
-    signatureBytes = signatureBytes,
-    title = "Verify",
-    subTitle = "Biometric",
-    description = "Authenticate to verify signature",
-    negativeText = "Cancel",
-    confirmationRequired = true,
-    callback = object : VerifySigningAuthenticationCallback {
-        override fun onSuccessAuthenticate(isVerify: Boolean) {}
-        override fun onFailedAuthenticate() {}
-        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {}
-    },
-)
-```
-
-### Certificates
-
-#### `getCertificate` / `getCertificateChain` / `getCertificateAlias`
-
-**Related:** `generateKey()`
-
-```kotlin
-val cert = ec.getCertificate("tx_signing_key")
-```
-
----
-
 ## Callback outcomes (all prompt APIs)
 
 | Callback method | Meaning |
@@ -414,7 +277,7 @@ val cert = ec.getCertificate("tx_signing_key")
 | `onCanceled()` | User/system canceled |
 | `onErrorAuthenticate(exception)` | Terminal error |
 
-Applies to: `authenticateBiometric`, `authenticateDeviceCredential`, `encrypt`, `decrypt`, `signing`, `verify`.
+Applies to: `authenticateBiometric`, `authenticateDeviceCredential`, `encrypt`, `decrypt`, `sign`.
 
 ---
 
@@ -458,5 +321,5 @@ override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
 | Weak biometric login | `checker.canAuthenticate(BIOMETRIC)` → `authenticator.authenticateBiometric` |
 | Device credential unlock | `checker.isDeviceCredentialEnrolled()` → `authenticator.authenticateDeviceCredential` |
 | Encrypt local secret | `aes.generateKey` → `aes.encrypt` → later `aes.decrypt` |
-| Sign a challenge | `ec.generateKey` → `ec.signing` → `ec.verify` (or verify on server with public key) |
+| Sign a challenge | `ecdsa.generateKey` → `ecdsa.sign` → `ecdsa.verify` (or verify on server with public key) |
 | Recover after biometric change | `isBiometricChanged` → `deleteKey` → `generateKey` → re-run crypto / re-register public key |

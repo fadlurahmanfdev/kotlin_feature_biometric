@@ -22,7 +22,7 @@ import com.fadlurahmanfdev.markauthenticator.internal.dependency.capability.Devi
  *
  * Related entry points:
  * - [MarkAuthenticatorChecker] to check hardware/enrollment before prompting
- * - [MarkAuthenticatorAESV2] / [MarkAuthenticatorEC] for crypto-bound strong biometric flows
+ * - [MarkAuthenticatorAESV2] / [MarkAuthenticatorECDSAV2] for crypto-bound strong biometric flows
  */
 class MarkAuthenticator internal constructor(
     private val context: Context,
@@ -62,7 +62,7 @@ class MarkAuthenticator internal constructor(
      *
      * Related:
      * - Prerequisite: [MarkAuthenticatorChecker.canAuthenticate] / [MarkAuthenticatorChecker.isBiometricEnrolled]
-     * - Strong crypto alternatives: [MarkAuthenticatorAESV2.encrypt], [MarkAuthenticatorEC.signing]
+     * - Strong crypto alternatives: [MarkAuthenticatorAESV2.encrypt], [MarkAuthenticatorECDSAV2.sign]
      */
     fun authenticateBiometric(
         activity: FragmentActivity,
@@ -121,7 +121,7 @@ class MarkAuthenticator internal constructor(
      * - `true` — StrongBox feature is present (typically pass to AES/EC `strongBoxBacked`)
      * - `false` — StrongBox is unavailable; use software/TEE KeyStore instead
      *
-     * Related: [MarkAuthenticatorAESV2.generateKey], [MarkAuthenticatorEC.generateKey]
+     * Related: [MarkAuthenticatorAESV2.generateKey], [MarkAuthenticatorECDSAV2.generateKey]
      *
      * Also useful with [MarkAuthenticatorChecker.checkSecureAuthentication] when planning
      * crypto-bound flows that may return [MarkAuthenticationStatus] values.
