@@ -9,7 +9,7 @@ plugins {
 }
 
 android {
-    namespace = "com.fadlurahmanfdev.mark_authenticator"
+    namespace = "com.fadlurahmanfdev.markauthenticator"
     compileSdk = 35
 
     defaultConfig {

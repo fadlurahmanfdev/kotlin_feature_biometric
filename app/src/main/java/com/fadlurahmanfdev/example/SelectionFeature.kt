@@ -11,17 +11,17 @@ import androidx.recyclerview.widget.RecyclerView
 import com.fadlurahmanfdev.example.data.FeatureAction
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.ListExampleAdapter
-import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticator
-import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorAES
-import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorChecker
-import com.fadlurahmanfdev.mark_authenticator.api.MarkAuthenticatorEC
-import com.fadlurahmanfdev.mark_authenticator.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.callback.EncryptAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.callback.SigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.callback.VerifySigningAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.callback.WeakAuthenticationCallback
-import com.fadlurahmanfdev.mark_authenticator.exception.MarkAuthenticatorException
-import com.fadlurahmanfdev.mark_authenticator.enums.MarkAuthenticatorMethod
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorChecker
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorEC
+import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.callback.VerifySigningAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.callback.WeakAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
+import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticatorMethod
 
 /**
  * Sample activity used to simulate each supported Mark Authenticator flow.
