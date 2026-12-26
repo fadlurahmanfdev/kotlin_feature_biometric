@@ -81,7 +81,7 @@ internal class DefaultMarkAuthenticatorRSAOAEPOperation(
     override fun isBiometricChanged(keyStoreAlias: String): Boolean =
         isKeyInvalidated(ErrorConstant.KEY_PAIR_MISSING) {
             // Starting a decryption needs input as long as the key.
-            rsaOaep.initDecrypt(keyStoreAlias, ByteArray(rsaOaep.getKeyInfo(keyStoreAlias).keySize / 8))
+            rsaOaep.initDecrypt(keyStoreAlias, ByteArray(rsaOaep.getKeyInfo(keyStoreAlias).keySize / Byte.SIZE_BITS))
         }
 
     /** Maps the public options to crypto_vault key options. */
