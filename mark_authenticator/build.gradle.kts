@@ -45,7 +45,7 @@ dependencies {
 
     api(libs.androidx.biometric)
 
-    implementation("com.fadlurahmanfdev:crypto_vault:3.1.0")
+    implementation("com.fadlurahmanfdev:crypto_vault:4.0.0")
 }
 
 mavenPublishing {
