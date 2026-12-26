@@ -7,6 +7,7 @@ import androidx.fragment.app.FragmentActivity
 internal interface PromptDataSource {
     /** Shows the prompt described by [request]. */
     fun authenticate(request: PromptRequest)
+
     /** Shows the prompt for a key operation. Pass [cryptoObject] to bind the authentication to a key. */
     fun authenticate(
         activity: FragmentActivity,

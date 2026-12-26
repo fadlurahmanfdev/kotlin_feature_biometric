@@ -22,8 +22,7 @@ class DefaultMarkAuthenticatorKeyStoreManagerOperationTest {
 
     private fun failure(code: CryptoVaultErrorCode) = CryptoVaultException(code, "message")
 
-    private fun codeOf(block: () -> Unit) =
-        assertThrows(MarkAuthenticatorException::class.java) { block() }.code
+    private fun codeOf(block: () -> Unit) = assertThrows(MarkAuthenticatorException::class.java) { block() }.code
 
     @Test
     fun `isKeyExist returns the vault answer and maps failure`() {

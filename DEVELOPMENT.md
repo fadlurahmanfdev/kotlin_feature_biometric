@@ -19,8 +19,6 @@ Notes for the maintainer. For how to use the library, see [README.md](README.md)
 | ktlint, detekt (`lint.yml`) | PR to `master`, push to `master`, tag `v*` | Nothing is published |
 | Dependency scan (`owasp-dependency-check.yml`) | Mondays 02:00 UTC, tag `v*`, manual | Nothing is published |
 
-The manual publish workflow (`mc-manual.yml`) runs neither check.
-
 ## NVD API key
 
 Optional, but the scan is very slow without it. Get one from the

@@ -38,14 +38,16 @@ class DefaultMarkAuthenticatorED25519OperationTest {
 
     @Test
     fun `generates with the given parameters and returns the public key`() {
-        val options = Ed25519KeyOptions(
-            protection = KeyProtection(
-                unlockedDeviceRequired = true,
-                userAuthenticationValiditySeconds = 0,
-                userAuthenticationType = UserAuthenticationType.BIOMETRIC_STRONG,
-            ),
-            attestationChallenge = byteArrayOf(5),
-        )
+        val options =
+            Ed25519KeyOptions(
+                protection =
+                    KeyProtection(
+                        unlockedDeviceRequired = true,
+                        userAuthenticationValiditySeconds = 0,
+                        userAuthenticationType = UserAuthenticationType.BIOMETRIC_STRONG,
+                    ),
+                attestationChallenge = byteArrayOf(5),
+            )
         every { vault.generateKey("alias", options) } returns byteArrayOf(7)
 
         assertArrayEquals(byteArrayOf(7), generate())
@@ -102,7 +104,12 @@ class DefaultMarkAuthenticatorED25519OperationTest {
             CryptoVaultException(CryptoVaultErrorCode.USER_NOT_AUTHENTICATED, "message")
         assertEquals(false, sut.isBiometricChanged("alias"))
 
-        every { vault.initSign("alias", any()) } throws CryptoVaultException(CryptoVaultErrorCode.KEY_NOT_FOUND, "message")
+        every {
+            vault.initSign(
+                "alias",
+                any(),
+            )
+        } throws CryptoVaultException(CryptoVaultErrorCode.KEY_NOT_FOUND, "message")
         val error = assertThrows(MarkAuthenticatorException::class.java) { sut.isBiometricChanged("alias") }
         assertEquals(ErrorConstant.KEY_PAIR_MISSING, error.code)
     }

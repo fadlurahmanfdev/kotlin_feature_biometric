@@ -25,14 +25,16 @@ class DefaultMarkAuthenticatorRSAPSSOperationTest {
 
     @Test
     fun `generates with the given parameters`() {
-        val options = RSAKeyOptions(
-            keySize = 4096,
-            fallbackKeySize = null,
-            protection = KeyProtection(
-                userAuthenticationValiditySeconds = 0,
-                userAuthenticationType = UserAuthenticationType.BIOMETRIC_STRONG,
-            ),
-        )
+        val options =
+            RSAKeyOptions(
+                keySize = 4096,
+                fallbackKeySize = null,
+                protection =
+                    KeyProtection(
+                        userAuthenticationValiditySeconds = 0,
+                        userAuthenticationType = UserAuthenticationType.BIOMETRIC_STRONG,
+                    ),
+            )
         every { pss.generateKey("alias", options) } returns byteArrayOf(2)
 
         assertArrayEquals(byteArrayOf(2), sut.generateKey("alias", 0, false, true, false, false, 4096, null, null))
@@ -42,9 +44,10 @@ class DefaultMarkAuthenticatorRSAPSSOperationTest {
     fun `reports a taken alias`() {
         every { pss.generateKey(any(), any()) } throws failure(CryptoVaultErrorCode.KEY_ALREADY_EXISTS)
 
-        val error = assertThrows(MarkAuthenticatorException::class.java) {
-            sut.generateKey("alias", 0, false, true, false, false, 3072, 2048, null)
-        }
+        val error =
+            assertThrows(MarkAuthenticatorException::class.java) {
+                sut.generateKey("alias", 0, false, true, false, false, 3072, 2048, null)
+            }
 
         assertEquals(ErrorConstant.KEY_PAIR_ALREADY_EXIST, error.code)
     }
@@ -53,6 +56,5 @@ class DefaultMarkAuthenticatorRSAPSSOperationTest {
     fun `reports an invalidated key`() {
         every { pss.initSign("alias", any()) } throws failure(CryptoVaultErrorCode.KEY_PERMANENTLY_INVALIDATED)
         assertEquals(true, sut.isBiometricChanged("alias"))
-
     }
 }

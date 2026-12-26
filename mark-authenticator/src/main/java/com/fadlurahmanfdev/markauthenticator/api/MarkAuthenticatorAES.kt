@@ -17,7 +17,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorAE
 class MarkAuthenticatorAES internal constructor(
     private val operation: MarkAuthenticatorAESOperation,
 ) {
-
     companion object {
         /**
          * Creates a [MarkAuthenticatorAES].

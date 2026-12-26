@@ -6,7 +6,6 @@ import com.fadlurahmanfdev.markauthenticator.callback.WeakAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorOperation
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticationStatus
 import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticatorMethod
-import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorOperation
 
 /**
@@ -19,7 +18,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorOp
 class MarkAuthenticator internal constructor(
     private val operation: MarkAuthenticatorOperation,
 ) {
-
     companion object {
         /**
          * Creates a [MarkAuthenticator].
@@ -159,8 +157,7 @@ class MarkAuthenticator internal constructor(
      *
      * @return The strong biometric status.
      */
-    fun checkSecureAuthentication(): MarkAuthenticationStatus =
-        operation.checkSecureAuthentication()
+    fun checkSecureAuthentication(): MarkAuthenticationStatus = operation.checkSecureAuthentication()
 
     /**
      * Shortcut for checking that [checkAuthenticatorStatus] returns [MarkAuthenticationStatus.SUCCESS].
@@ -169,6 +166,5 @@ class MarkAuthenticator internal constructor(
      *   [MarkAuthenticatorMethod.DEVICE_CREDENTIAL].
      * @return `true` when [method] can be used now.
      */
-    fun canAuthenticate(method: MarkAuthenticatorMethod): Boolean =
-        operation.canAuthenticate(method)
+    fun canAuthenticate(method: MarkAuthenticatorMethod): Boolean = operation.canAuthenticate(method)
 }
