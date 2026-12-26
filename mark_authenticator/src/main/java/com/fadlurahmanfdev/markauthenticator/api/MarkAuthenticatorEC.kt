@@ -23,7 +23,7 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorEC
  * 3. Certificates — [getCertificate], [getCertificateChain], [getCertificateAlias]
  *
  * Related: [MarkAuthenticatorChecker.checkSecureAuthentication] before signing,
- * [MarkAuthenticatorAES] for symmetric encrypt/decrypt instead of signing.
+ * [MarkAuthenticatorAESV2] for symmetric encrypt/decrypt instead of signing.
  */
 class MarkAuthenticatorEC internal constructor(
     private val operation: MarkAuthenticatorECOperation,

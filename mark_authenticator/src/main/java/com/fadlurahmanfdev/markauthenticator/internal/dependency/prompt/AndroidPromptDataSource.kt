@@ -22,7 +22,7 @@ internal class AndroidPromptDataSource(
             promptBuilder.setSubtitle(request.subTitle)
         }
 
-        if (request.authenticator != AndroidXBiometricManager.Authenticators.DEVICE_CREDENTIAL) {
+        if (request.authenticator and AndroidXBiometricManager.Authenticators.DEVICE_CREDENTIAL == 0) {
             promptBuilder.setNegativeButtonText(request.negativeText)
         }
 
@@ -57,7 +57,7 @@ internal class AndroidPromptDataSource(
             promptBuilder.setSubtitle(subTitle)
         }
 
-        if (authenticator != AndroidXBiometricManager.Authenticators.DEVICE_CREDENTIAL) {
+        if (authenticator and AndroidXBiometricManager.Authenticators.DEVICE_CREDENTIAL == 0) {
             promptBuilder.setNegativeButtonText(negativeText)
         }
 

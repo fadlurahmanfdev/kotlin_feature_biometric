@@ -20,10 +20,8 @@ class VaultErrorMapperTest {
             codeOf(vault(CryptoVaultErrorCode.KEY_PERMANENTLY_INVALIDATED)),
         )
         assertEquals("KEY_MISSING", codeOf(vault(CryptoVaultErrorCode.KEY_NOT_FOUND)))
-        assertEquals(
-            ErrorConstant.UNABLE_SECURE_AUTHENTICATE,
-            codeOf(vault(CryptoVaultErrorCode.INTEGRITY_CHECK_FAILED)),
-        )
+        assertEquals(ErrorConstant.BAD_PADDING, codeOf(vault(CryptoVaultErrorCode.INTEGRITY_CHECK_FAILED)))
+        assertEquals(ErrorConstant.UNABLE_SECURE_AUTHENTICATE, codeOf(vault(CryptoVaultErrorCode.UNKNOWN)))
         assertEquals(ErrorConstant.UNABLE_SECURE_AUTHENTICATE, codeOf(IllegalStateException()))
     }
 

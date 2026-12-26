@@ -19,7 +19,7 @@ import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorCh
  *
  * Related entry points:
  * - [MarkAuthenticator] for weak biometric / device-credential prompts
- * - [MarkAuthenticatorAES] for encrypt/decrypt (requires strong biometric)
+ * - [MarkAuthenticatorAESV2] for encrypt/decrypt (requires strong biometric)
  * - [MarkAuthenticatorEC] for signing/verify (requires strong biometric for signing)
  */
 class MarkAuthenticatorChecker internal constructor(
@@ -128,7 +128,7 @@ class MarkAuthenticatorChecker internal constructor(
      *
      * Possible return values: same as [checkAuthenticatorStatus].
      *
-     * Related: [MarkAuthenticatorAES.encrypt], [MarkAuthenticatorAES.decrypt], [MarkAuthenticatorEC.signing]
+     * Related: [MarkAuthenticatorAESV2.encrypt], [MarkAuthenticatorAESV2.decrypt], [MarkAuthenticatorEC.signing]
      */
     fun checkSecureAuthentication(): MarkAuthenticationStatus =
         operation.checkSecureAuthentication()

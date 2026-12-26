@@ -1,0 +1,59 @@
+package com.fadlurahmanfdev.markauthenticator.internal
+
+import com.fadlurahmanfdev.crypto_vault.model.KeyProtectionLevel
+import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyStoreManager
+import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
+import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
+import com.fadlurahmanfdev.markauthenticator.contracts.MarkAuthenticatorKeyStoreManagerOperation
+import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
+import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
+
+internal class DefaultMarkAuthenticatorKeyStoreManagerOperation(
+    private val keyStore: CryptoVaultKeyStoreManager,
+) : MarkAuthenticatorKeyStoreManagerOperation {
+
+    companion object {
+        fun create(): MarkAuthenticatorKeyStoreManagerOperation =
+            DefaultMarkAuthenticatorKeyStoreManagerOperation(CryptoVaultKeyStoreManager.create())
+    }
+
+    override fun isKeyExist(keyStoreAlias: String): Boolean =
+        try {
+            keyStore.isKeyExist(keyStoreAlias)
+        } catch (e: CryptoVaultException) {
+            throw MarkAuthenticatorException(
+                code = ErrorConstant.UNABLE_FETCH_GET_SECRET_KEY,
+                message = e.message,
+                cause = e,
+            )
+        }
+
+    override fun getKeyProtectionLevel(keyStoreAlias: String): KeyProtectionLevel =
+        try {
+            keyStore.getKeyProtectionLevel(keyStoreAlias)
+        } catch (e: CryptoVaultException) {
+            throw MarkAuthenticatorException(
+                code = if (e.code == CryptoVaultErrorCode.KEY_NOT_FOUND) {
+                    ErrorConstant.SECRET_KEY_MISSING
+                } else {
+                    ErrorConstant.UNABLE_FETCH_GET_SECRET_KEY
+                },
+                message = e.message,
+                cause = e,
+            )
+        }
+
+    override fun deleteKey(keyStoreAlias: String) {
+        if (!isKeyExist(keyStoreAlias)) return
+
+        try {
+            keyStore.deleteKey(keyStoreAlias)
+        } catch (e: CryptoVaultException) {
+            throw MarkAuthenticatorException(
+                code = ErrorConstant.UNABLE_TO_DELETE_SECRET_KEY,
+                message = "Unable to delete secret key from Android KeyStore. keyStoreAlias=$keyStoreAlias",
+                cause = e,
+            )
+        }
+    }
+}

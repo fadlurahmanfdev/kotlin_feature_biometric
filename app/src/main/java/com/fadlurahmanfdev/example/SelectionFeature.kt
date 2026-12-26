@@ -1,5 +1,6 @@
 package com.fadlurahmanfdev.example
 
+import android.content.Intent
 import android.os.Bundle
 import android.util.Base64
 import android.widget.TextView
@@ -12,11 +13,8 @@ import com.fadlurahmanfdev.example.data.FeatureAction
 import com.fadlurahmanfdev.example.data.FeatureModel
 import com.fadlurahmanfdev.example.presentation.ListExampleAdapter
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator
-import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorChecker
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorEC
-import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
-import com.fadlurahmanfdev.markauthenticator.callback.EncryptAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.callback.VerifySigningAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.callback.WeakAuthenticationCallback
@@ -27,16 +25,9 @@ import com.fadlurahmanfdev.markauthenticator.enums.MarkAuthenticatorMethod
  * Sample activity used to simulate each supported Mark Authenticator flow.
  */
 class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
-    private var encryptedBytes: ByteArray? = null
-    private var encodedEncrypted: String? = null
-    private var ivKeyBytes: ByteArray? = null
-    private var encodedIVKey: String? = null
     private var signatureBytes: ByteArray? = null
     private var encodedSignature: String? = null
-    private val encryptionAlias = "sample_mark_authenticator_alias"
-    private val plainText = "PASSW0RD"
     private lateinit var markAuthenticator: MarkAuthenticator
-    private lateinit var markAuthenticatorAES: MarkAuthenticatorAES
     private lateinit var markAuthenticatorEC: MarkAuthenticatorEC
     private lateinit var markAuthenticatorChecker: MarkAuthenticatorChecker
     private lateinit var resultTextView: TextView
@@ -46,6 +37,12 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
 
     // Keep this list in the same order as README feature walkthrough.
     private val featureItems = listOf(
+        FeatureModel(
+            featureIcon = R.drawable.baseline_developer_mode_24,
+            action = FeatureAction.AES,
+            title = "AES",
+            description = "AES examples.",
+        ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
             action = FeatureAction.SUPPORT_FINGERPRINT,
@@ -102,21 +99,9 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
-            action = FeatureAction.SECRET_KEY_BIOMETRIC_CHANGED,
-            title = "Is Secret Key Biometric Changed?",
-            description = "Checks if biometric enrollment invalidated encryption key.",
-        ),
-        FeatureModel(
-            featureIcon = R.drawable.baseline_developer_mode_24,
             action = FeatureAction.KEY_PAIR_BIOMETRIC_CHANGED,
             title = "Is Key Pair Biometric Changed?",
             description = "Checks if biometric enrollment invalidated signing key pair.",
-        ),
-        FeatureModel(
-            featureIcon = R.drawable.baseline_developer_mode_24,
-            action = FeatureAction.GENERATE_SECRET_KEY,
-            title = "Generate Secret Key",
-            description = "Creates encryption key and returns error if alias already exists.",
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
@@ -127,26 +112,14 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
             action = FeatureAction.DELETE_KEY,
-            title = "Delete Keys",
-            description = "Deletes both encryption secret key and signing key pair.",
+            title = "Delete Key Pair",
+            description = "Deletes the signing key pair.",
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
             action = FeatureAction.LOAD_KEY_PAIR_CERTIFICATE_CHAIN,
             title = "Load Key Pair Certificate Chains",
             description = "Load a certificate chains inside a keypair",
-        ),
-        FeatureModel(
-            featureIcon = R.drawable.baseline_developer_mode_24,
-            action = FeatureAction.ENCRYPT,
-            title = "Encrypt (Strong Biometric)",
-            description = "Authenticates and encrypts sample text.",
-        ),
-        FeatureModel(
-            featureIcon = R.drawable.baseline_developer_mode_24,
-            action = FeatureAction.DECRYPT,
-            title = "Decrypt (Strong Biometric)",
-            description = "Authenticates and decrypts previously encrypted text.",
         ),
         FeatureModel(
             featureIcon = R.drawable.baseline_developer_mode_24,
@@ -174,7 +147,6 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
         }
 
         markAuthenticator = MarkAuthenticator.create(this)
-        markAuthenticatorAES = MarkAuthenticatorAES.create(this)
         markAuthenticatorEC = MarkAuthenticatorEC.create(this)
         markAuthenticatorChecker = MarkAuthenticatorChecker.create(this)
         resultTextView = findViewById(R.id.tvResult)
@@ -281,35 +253,9 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                 )
             }
 
-            FeatureAction.SECRET_KEY_BIOMETRIC_CHANGED -> {
-                val changed = markAuthenticatorAES.isBiometricChanged(encryptionAlias)
-                showResult("Secret key biometric changed: $changed")
-            }
-
             FeatureAction.KEY_PAIR_BIOMETRIC_CHANGED -> {
                 val changed = markAuthenticatorEC.isBiometricChanged(signingAlias)
                 showResult("Key pair biometric changed: $changed")
-            }
-
-            FeatureAction.GENERATE_SECRET_KEY -> {
-                if (markAuthenticatorAES.isKeyExist(keyStoreAlias = encryptionAlias)) {
-                    showResult("Generate secret key error: SECRET_KEY_ALREADY_EXIST (Secret key already exists for alias: $encryptionAlias)")
-                    return
-                }
-
-                try {
-                    val isSupportStrongBox = markAuthenticator.isSupportStrongBox()
-
-                    markAuthenticatorAES.generateKey(
-                        keyStoreAlias = encryptionAlias,
-                        strongBoxBacked = isSupportStrongBox,
-                    )
-                    showResult("Secret key generated for alias: $encryptionAlias")
-                } catch (exception: MarkAuthenticatorException) {
-                    showResult("Generate secret key error: ${exception.code} (${exception.message})")
-                } catch (exception: Throwable) {
-                    showResult("Generate secret key error: ${exception.message ?: "unknown"}")
-                }
             }
 
             FeatureAction.GENERATE_KEY_PAIR -> {
@@ -338,14 +284,9 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
             }
 
             FeatureAction.DELETE_KEY -> {
-                markAuthenticatorAES.deleteKey(encryptionAlias)
                 markAuthenticatorEC.deleteKey(signingAlias)
-                encryptedBytes = null
-                encodedEncrypted = null
-                ivKeyBytes = null
-                encodedIVKey = null
                 encodedSignature = null
-                showResult("Keys deleted for aliases: $encryptionAlias, $signingAlias")
+                showResult("Key pair deleted for alias: $signingAlias")
             }
 
             FeatureAction.LOAD_KEY_PAIR_CERTIFICATE_CHAIN -> {
@@ -355,94 +296,8 @@ class SelectionFeature : AppCompatActivity(), ListExampleAdapter.Callback {
                 }
             }
 
-            FeatureAction.ENCRYPT -> {
-                try {
-                    markAuthenticatorAES.encrypt(
-                        activity = this,
-                        keyStoreAlias = encryptionAlias,
-                        title = "Encrypt",
-                        subTitle = "Strong Biometric",
-                        description = "Authenticate to encrypt sample text.",
-                        negativeText = "Cancel",
-                        confirmationRequired = false,
-                        text = plainText,
-                        callback = object : EncryptAuthenticationCallback {
-                            override fun onSuccessAuthenticate(
-                                encryptedBytes: ByteArray,
-                                ivKeyBytes: ByteArray
-                            ) {
-                                this@SelectionFeature.encryptedBytes = encryptedBytes
-                                this@SelectionFeature.encodedEncrypted = Base64.encodeToString(encryptedBytes ,
-                                    Base64.NO_WRAP)
-                                val encodedEncryptedText = Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)
-                                this@SelectionFeature.ivKeyBytes = ivKeyBytes
-                                this@SelectionFeature.encodedIVKey = Base64.encodeToString(ivKeyBytes,
-                                    Base64.NO_WRAP)
-                                val encodedIvKey = Base64.encodeToString(ivKeyBytes, Base64.NO_WRAP)
-                                showResult(
-                                    "Encryption success.\n" +
-                                            "Encrypted: $encodedEncryptedText\n" +
-                                            "Encoded IV: $encodedIvKey\n",
-                                )
-                            }
-
-                            override fun onCanceled() {
-                                showResult("Encrypt canceled by user.")
-                            }
-
-                            override fun onFailedAuthenticate() {
-                                showResult("Encrypt failed. Try again.")
-                            }
-
-                            override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
-                                showResult("Encrypt error: ${exception.code} (${exception.message})")
-                            }
-                        },
-                    )
-                } catch (e : Throwable) {
-                    showResult("Device not supported to perform encrypt authentication: ${e.message}")
-                }
-
-            }
-
-            FeatureAction.DECRYPT -> {
-                val localEncryptedBytes = encryptedBytes
-                val localIVKeyBytes = ivKeyBytes
-                if (localEncryptedBytes == null || localIVKeyBytes == null) {
-                    showResult("No encrypted payload found. Run Encrypt first.")
-                    return
-                }
-
-                markAuthenticatorAES.decrypt(
-                    activity = this,
-                    keyStoreAlias = encryptionAlias,
-                    title = "Decrypt",
-                    ivKeyBytes = localIVKeyBytes,
-                    encryptedBytes = localEncryptedBytes,
-                    subTitle = "Strong Biometric",
-                    description = "Authenticate to decrypt sample text.",
-                    negativeText = "Cancel",
-                    confirmationRequired = false,
-                    callback = object : DecryptAuthenticationCallback {
-                        override fun onSuccessAuthenticate(
-                            plainText: String
-                        ) {
-                            showResult("Decryption success. Plain text: $plainText")
-                        }
-
-                        override fun onCanceled() {
-                            showResult("Decrypt canceled by user.")
-                        }
-
-                        override fun onFailedAuthenticate() {
-                            showResult("Decrypt failed. Try again.")
-                        }
-
-                        override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
-                            showResult("Decrypt error: ${exception.code} (${exception.message})")
-                        }
-                    },
-                )
+            FeatureAction.AES -> {
+                startActivity(Intent(this, AesFeatureActivity::class.java))
             }
 
             FeatureAction.SIGNING -> {

@@ -2,11 +2,10 @@ package com.fadlurahmanfdev.markauthenticator.internal.dependency.capability
 
 import android.app.KeyguardManager
 import android.content.Context
-import android.content.pm.PackageManager
 import android.hardware.biometrics.BiometricManager
 import android.hardware.fingerprint.FingerprintManager
 import android.os.Build
-import androidx.annotation.RequiresApi
+import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyStoreManager
 
 internal class AndroidDeviceCapabilityDataSource(
     private val context: Context,
@@ -30,9 +29,8 @@ internal class AndroidDeviceCapabilityDataSource(
         return context.packageManager.hasSystemFeature(feature)
     }
 
-    @RequiresApi(Build.VERSION_CODES.P)
     override fun isSupportStrongBox(): Boolean {
-        return context.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
+        return CryptoVaultKeyStoreManager.create().isStrongBoxSupported(context)
     }
 
     override fun isFingerprintHardwareDetected(): Boolean {
