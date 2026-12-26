@@ -24,6 +24,12 @@
             </intent-filter>
         </activity>
         <activity
+            android:name=".CheckerFeatureActivity"
+            android:exported="false" />
+        <activity
+            android:name=".WeakAuthenticatorFeatureActivity"
+            android:exported="false" />
+        <activity
             android:name=".EcdsaFeatureActivity"
             android:exported="false" />
         <activity

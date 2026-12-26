@@ -8,8 +8,7 @@ Android Kotlin library for biometric / device-credential authentication and KeyS
 
 | Class | Purpose |
 |-------|---------|
-| `MarkAuthenticatorChecker` | Hardware support, enrollment, status checks |
-| `MarkAuthenticator` | Weak biometric / device-credential prompts (presence only) |
+| `MarkAuthenticator` | Hardware support, enrollment, status checks, weak biometric / device-credential prompts (presence only) |
 | `MarkAuthenticatorAESV2` | AES-256-GCM key + biometric encrypt / decrypt |
 | `MarkAuthenticatorECDSAV2` | ECDSA P-256 key + biometric sign, verify |
 | `MarkAuthenticatorED25519V2` | Ed25519 key + biometric sign, verify (Android 13+) |
@@ -28,7 +27,6 @@ dependencies {
 ## Initialize
 
 ```kotlin
-val checker = MarkAuthenticatorChecker.create(context)
 val authenticator = MarkAuthenticator.create(context)
 val aes = MarkAuthenticatorAESV2.create(context)
 val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
@@ -37,7 +35,7 @@ val ecdsa = MarkAuthenticatorECDSAV2.create(context)
 
 ---
 
-## 1. `MarkAuthenticatorChecker` — capability & enrollment
+## 1. `MarkAuthenticator` — capability & enrollment
 
 ### Hardware support
 
@@ -50,7 +48,7 @@ Checks fingerprint hardware/feature support.
 **Related:** `isDeviceSupportFaceAuth()`, `isDeviceSupportBiometric()`, `isBiometricEnrolled()`
 
 ```kotlin
-val supported = checker.isDeviceSupportFingerprint()
+val supported = authenticator.isDeviceSupportFingerprint()
 ```
 
 #### `isDeviceSupportFaceAuth()`
@@ -62,7 +60,7 @@ Checks face-auth feature support (including some OEM face features).
 **Related:** `isDeviceSupportFingerprint()`, `isDeviceSupportBiometric()`
 
 ```kotlin
-val supported = checker.isDeviceSupportFaceAuth()
+val supported = authenticator.isDeviceSupportFaceAuth()
 ```
 
 #### `isDeviceSupportBiometric()`
@@ -74,7 +72,7 @@ val supported = checker.isDeviceSupportFaceAuth()
 **Related:** `isBiometricEnrolled()`, `canAuthenticate(BIOMETRIC)`, `MarkAuthenticator.authenticateBiometric()`
 
 ```kotlin
-val supported = checker.isDeviceSupportBiometric()
+val supported = authenticator.isDeviceSupportBiometric()
 ```
 
 ### Enrollment
@@ -88,7 +86,7 @@ Whether weak biometric can be used now (`status == SUCCESS`).
 **Related:** `checkAuthenticatorStatus(BIOMETRIC)`, `MarkAuthenticator.authenticateBiometric()`
 
 ```kotlin
-val enrolled = checker.isBiometricEnrolled()
+val enrolled = authenticator.isBiometricEnrolled()
 ```
 
 #### `isDeviceCredentialEnrolled()`
@@ -100,7 +98,7 @@ Whether PIN/pattern/password is enrolled.
 **Related:** `canAuthenticate(DEVICE_CREDENTIAL)`, `MarkAuthenticator.authenticateDeviceCredential()`
 
 ```kotlin
-val enrolled = checker.isDeviceCredentialEnrolled()
+val enrolled = authenticator.isDeviceCredentialEnrolled()
 ```
 
 ### Status helpers
@@ -125,7 +123,7 @@ Normalized status for a method.
 **Related:** `canAuthenticate()`, `isBiometricEnrolled()`, `isDeviceCredentialEnrolled()`
 
 ```kotlin
-val status = checker.checkAuthenticatorStatus(MarkAuthenticatorMethod.BIOMETRIC)
+val status = authenticator.checkAuthenticatorStatus(MarkAuthenticatorMethod.BIOMETRIC)
 ```
 
 #### `checkSecureAuthentication()`
@@ -137,7 +135,7 @@ Status for **strong** biometric (needed by key-bound crypto prompts).
 **Related:** `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorAESV2.decrypt()`, `MarkAuthenticatorECDSAV2.sign()`
 
 ```kotlin
-val strongStatus = checker.checkSecureAuthentication()
+val strongStatus = authenticator.checkSecureAuthentication()
 ```
 
 #### `canAuthenticate(method)`
@@ -150,7 +148,7 @@ Shortcut for `checkAuthenticatorStatus(method) == SUCCESS`.
 **Related:** `checkAuthenticatorStatus()`, prompt APIs on `MarkAuthenticator`
 
 ```kotlin
-val canBio = checker.canAuthenticate(MarkAuthenticatorMethod.BIOMETRIC)
+val canBio = authenticator.canAuthenticate(MarkAuthenticatorMethod.BIOMETRIC)
 ```
 
 ---
@@ -172,7 +170,7 @@ Shows weak biometric prompt. Does **not** bind to KeyStore crypto.
 - `onErrorAuthenticate(MarkAuthenticatorException)`
 
 **Related:**
-- Before: `MarkAuthenticatorChecker.canAuthenticate(BIOMETRIC)` / `isBiometricEnrolled()`
+- Before: `MarkAuthenticator.canAuthenticate(BIOMETRIC)` / `isBiometricEnrolled()`
 - Strong crypto: `MarkAuthenticatorAESV2.encrypt()`, `MarkAuthenticatorECDSAV2.sign()`
 
 ```kotlin
@@ -199,7 +197,7 @@ Shows PIN/pattern/password prompt.
 **Possible callback outcomes:** same as `authenticateBiometric`
 
 **Related:**
-- Before: `MarkAuthenticatorChecker.isDeviceCredentialEnrolled()` / `canAuthenticate(DEVICE_CREDENTIAL)`
+- Before: `MarkAuthenticator.isDeviceCredentialEnrolled()` / `canAuthenticate(DEVICE_CREDENTIAL)`
 
 ```kotlin
 authenticator.authenticateDeviceCredential(
@@ -318,8 +316,8 @@ override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
 
 | You want to… | Call in order |
 |--------------|---------------|
-| Weak biometric login | `checker.canAuthenticate(BIOMETRIC)` → `authenticator.authenticateBiometric` |
-| Device credential unlock | `checker.isDeviceCredentialEnrolled()` → `authenticator.authenticateDeviceCredential` |
+| Weak biometric login | `authenticator.canAuthenticate(BIOMETRIC)` → `authenticator.authenticateBiometric` |
+| Device credential unlock | `authenticator.isDeviceCredentialEnrolled()` → `authenticator.authenticateDeviceCredential` |
 | Encrypt local secret | `aes.generateKey` → `aes.encrypt` → later `aes.decrypt` |
 | Sign a challenge | `ecdsa.generateKey` → `ecdsa.sign` → `ecdsa.verify` (or verify on server with public key) |
 | Recover after biometric change | `isBiometricChanged` → `deleteKey` → `generateKey` → re-run crypto / re-register public key |
