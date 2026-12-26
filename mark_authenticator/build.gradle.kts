@@ -46,14 +46,14 @@ dependencies {
     api(libs.androidx.biometric)
 
     // Temporary mavenLocal build: switch to the Maven Central 4.1.0 release before publishing.
-    api("com.fadlurahmanfdev:crypto_vault:4.1.0-local")
+    api("com.fadlurahmanfdev:crypto_vault:4.1.0")
 }
 
 mavenPublishing {
     publishToMavenCentral(SonatypeHost.CENTRAL_PORTAL)
     signAllPublications()
 
-    coordinates("com.fadlurahmanfdev", "mark_authenticator", "0.0.1-local")
+    coordinates("com.fadlurahmanfdev", "mark-authenticator", "0.0.1")
 
     pom {
         name.set("Mark Authenticator")
