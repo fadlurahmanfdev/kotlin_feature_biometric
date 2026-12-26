@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Gradle dependencies, plugins, and the Gradle wrapper (reads gradle/libs.versions.toml)
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  # GitHub Actions used in the workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

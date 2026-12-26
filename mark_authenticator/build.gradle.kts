@@ -1,11 +1,13 @@
 import com.vanniktech.maven.publish.SonatypeHost
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.library)
     alias(libs.plugins.jetbrains.kotlin.android)
-    id("maven-publish")
-
     id("com.vanniktech.maven.publish") version "0.29.0"
+    alias(libs.plugins.ktlint)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.owasp.dependency.check)
 }
 
 android {
@@ -35,6 +37,58 @@ android {
     kotlinOptions {
         jvmTarget = "1.8"
     }
+}
+
+ktlint {
+    version.set(libs.versions.ktlint.get())
+    android.set(true)
+    ignoreFailures.set(false)
+    reporters {
+        reporter(org.jlleitschuh.gradle.ktlint.reporter.ReporterType.PLAIN)
+        reporter(org.jlleitschuh.gradle.ktlint.reporter.ReporterType.HTML)
+    }
+    filter {
+        exclude { it.file.path.contains("/build/") }
+    }
+}
+
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom("$rootDir/config/detekt/detekt.yml")
+    parallel = true
+    source.setFrom("src/main/java", "src/main/kotlin", "src/test/java", "src/test/kotlin")
+}
+
+tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
+    jvmTarget = "1.8"
+    reports {
+        html.required.set(true)
+        xml.required.set(true)
+        sarif.required.set(true)
+        txt.required.set(false)
+        md.required.set(false)
+    }
+}
+
+// secure.properties is optional and not in git. It only speeds up the dependency scan.
+val secureProps = Properties()
+rootProject.file("secure.properties").takeIf { it.exists() }?.inputStream()?.use { secureProps.load(it) }
+
+val nvdApiKey: String? =
+    secureProps.getProperty("NVD_API_KEY")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("NVD_API_KEY")?.takeIf { it.isNotBlank() }
+
+dependencyCheck {
+    failBuildOnCVSS = 7.0f // High and Critical fail the build
+    failOnError = true // do not turn a broken scan into a pass
+    formats = listOf("HTML", "SARIF")
+    suppressionFile = "$rootDir/config/dependency-check/suppressions.xml"
+    failBuildOnUnusedSuppressionRule = true // keep the suppression file clean
+    scanConfigurations = listOf("releaseRuntimeClasspath") // what consumers of the library inherit
+    nvd.apiKey = nvdApiKey
+    nvd.delay = 6000
+    analyzers.assemblyEnabled = false
+    analyzers.kev.enabled = false
 }
 
 dependencies {
