@@ -1,0 +1,117 @@
+package com.fadlurahmanfdev.example
+
+import android.os.Build
+import android.util.Base64
+import com.fadlurahmanfdev.example.data.FeatureModel
+import com.fadlurahmanfdev.example.presentation.FeatureListActivity
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager
+import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAOAEPV2
+import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallback
+import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
+import kotlin.concurrent.thread
+
+/** The RSA-OAEP feature (Android 15 or newer): generate a key, encrypt, then decrypt. */
+class RsaOaepFeatureActivity : FeatureListActivity() {
+    private val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
+    private val keyStoreAlias = "example_rsa_oaep_v2_key"
+    private var encryptedBytes: ByteArray? = null
+    private val plainText = "Passw0rd!"
+
+    override val screenTitle = "RSA OAEP"
+    override val items = listOf(
+        FeatureModel("Generate Key", "Create a decryption key that needs a biometric for every use.") { generateKey() },
+        FeatureModel("Encrypt", "Encrypt the sample text with the public key. No prompt.") { encrypt() },
+        FeatureModel("Decrypt", "Decrypt the result of Encrypt after authentication.", showsPrompt = true) { decrypt() },
+        FeatureModel("Is Biometric Changed", "Check whether the key was invalidated.") { isBiometricChanged() },
+    )
+
+    private fun generateKey() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return log("RSA-OAEP needs Android 15 or newer")
+        }
+        val isStrongBoxSupported = MarkAuthenticator.create(this).isSupportStrongBox()
+        log("isSupportStrongBox() = $isStrongBoxSupported")
+
+        log("generateKey(keyStoreAlias = $keyStoreAlias, strongBoxBacked = $isStrongBoxSupported)")
+        // RSA key generation takes seconds, so keep it off the main thread.
+        thread {
+            try {
+                val publicKey = MarkAuthenticatorRSAOAEPV2.create(this).generateKey(
+                    keyStoreAlias = keyStoreAlias,
+                    userAuthenticationValiditySeconds = 0, // authenticate on every use
+                    allowDeviceCredential = false, // biometric only, no PIN/pattern/password
+                    invalidatedByBiometricEnrollment = true, // a new biometric kills the key
+                    strongBoxBacked = isStrongBoxSupported, // StrongBox only makes 2048-bit keys
+                )
+                log("success: public key = ${publicKey.toBase64()}")
+                log("getKeyProtectionLevel() = ${keyStoreManager.getKeyProtectionLevel(keyStoreAlias)}")
+            } catch (e: MarkAuthenticatorException) {
+                log("error: ${e.code} (${e.message})")
+            }
+        }
+    }
+
+    private fun encrypt() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return log("RSA-OAEP needs Android 15 or newer")
+        }
+        log("encrypt(keyStoreAlias = $keyStoreAlias, plainText = $plainText)")
+        try {
+            // Uses the public key, so there is no prompt.
+            val result = MarkAuthenticatorRSAOAEPV2.create(this).encrypt(keyStoreAlias, plainText)
+            encryptedBytes = result
+            log("success: ${result.toBase64()}")
+        } catch (e: MarkAuthenticatorException) {
+            log("error: ${e.code} (${e.message})")
+        }
+    }
+
+    private fun decrypt() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return logResult("RSA-OAEP needs Android 15 or newer")
+        }
+        val encryptedBytes = encryptedBytes ?: return logResult("decrypt: nothing to decrypt, tap Encrypt first")
+        log("decrypt(keyStoreAlias = $keyStoreAlias)")
+        MarkAuthenticatorRSAOAEPV2.create(this).decrypt(
+            activity = this,
+            keyStoreAlias = keyStoreAlias,
+            encryptedBytes = encryptedBytes,
+            title = "Decrypt",
+            subTitle = null,
+            description = "Authenticate to decrypt the sample text.",
+            negativeText = "Cancel",
+            callback = object : DecryptAuthenticationCallback {
+                override fun onSuccessAuthenticate(plainText: String) {
+                    logResult("success: $plainText")
+                }
+
+                override fun onFailedAuthenticate() {
+                    log("failed: biometric not recognized")
+                }
+
+                override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
+                    logResult("error: ${exception.code} (${exception.message})")
+                }
+
+                override fun onCanceled() {
+                    logResult("canceled")
+                }
+            },
+        )
+    }
+
+    private fun isBiometricChanged() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            return log("RSA-OAEP needs Android 15 or newer")
+        }
+        log("isBiometricChanged(keyStoreAlias = $keyStoreAlias)")
+        try {
+            log("success: ${MarkAuthenticatorRSAOAEPV2.create(this).isBiometricChanged(keyStoreAlias)}")
+        } catch (e: MarkAuthenticatorException) {
+            log("error: ${e.code} (${e.message})")
+        }
+    }
+
+    private fun ByteArray.toBase64() = Base64.encodeToString(this, Base64.NO_WRAP)
+}

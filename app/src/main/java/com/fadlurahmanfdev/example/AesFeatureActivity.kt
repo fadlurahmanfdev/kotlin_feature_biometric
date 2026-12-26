@@ -1,12 +1,8 @@
 package com.fadlurahmanfdev.example
 
-import android.os.Bundle
 import android.util.Base64
-import android.util.Log
-import android.widget.Button
-import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
+import com.fadlurahmanfdev.example.data.FeatureModel
+import com.fadlurahmanfdev.example.presentation.FeatureListActivity
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAESV2
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager
@@ -14,9 +10,9 @@ import com.fadlurahmanfdev.markauthenticator.callback.DecryptAuthenticationCallb
 import com.fadlurahmanfdev.markauthenticator.callback.EncryptV2AuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 
-/** The AES feature. Sub feature "Encrypt Biometric": generate a key, then encrypt with [MarkAuthenticatorAESV2]. */
-class AesFeatureActivity : AppCompatActivity() {
-    private lateinit var markAuthenticatorAES: MarkAuthenticatorAESV2
+/** The AES feature: generate a key, encrypt, then decrypt with [MarkAuthenticatorAESV2]. */
+class AesFeatureActivity : FeatureListActivity() {
+    private val markAuthenticatorAES by lazy { MarkAuthenticatorAESV2.create(this) }
     private val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
     private val keyStoreAlias = "example_aes_v2_key"
     private var encryptedBytes: ByteArray? = null
@@ -24,17 +20,13 @@ class AesFeatureActivity : AppCompatActivity() {
     // The app decides what aad holds; encrypt and decrypt must get the same bytes.
     private val aad = "example/v1/aes"
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_aes_feature)
-        markAuthenticatorAES = MarkAuthenticatorAESV2.create(this)
-
-        findViewById<Button>(R.id.btnGenerateKey).setOnClickListener { generateKey() }
-        findViewById<Button>(R.id.btnBiometricChanged).setOnClickListener { isBiometricChanged() }
-        findViewById<Button>(R.id.btnEncrypt).setOnClickListener { encrypt() }
-        findViewById<Button>(R.id.btnDecrypt).setOnClickListener { decrypt() }
-    }
+    override val screenTitle = "AES"
+    override val items = listOf(
+        FeatureModel("Generate Key", "Create a key that needs a biometric for every use.") { generateKey() },
+        FeatureModel("Encrypt", "Encrypt the sample text after authentication.", showsPrompt = true) { encrypt() },
+        FeatureModel("Decrypt", "Decrypt the result of Encrypt after authentication.", showsPrompt = true) { decrypt() },
+        FeatureModel("Is Biometric Changed", "Check whether the key was invalidated.") { isBiometricChanged() },
+    )
 
     private fun generateKey() {
         val isStrongBoxSupported = MarkAuthenticator.create(this).isSupportStrongBox()
@@ -77,7 +69,7 @@ class AesFeatureActivity : AppCompatActivity() {
             callback = object : EncryptV2AuthenticationCallback {
                 override fun onSuccessAuthenticate(encryptedBytes: ByteArray) {
                     this@AesFeatureActivity.encryptedBytes = encryptedBytes
-                    log("success: ${Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)}")
+                    logResult("success: ${Base64.encodeToString(encryptedBytes, Base64.NO_WRAP)}")
                 }
 
                 override fun onFailedAuthenticate() {
@@ -85,18 +77,18 @@ class AesFeatureActivity : AppCompatActivity() {
                 }
 
                 override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
-                    log("error: ${exception.code} (${exception.message})")
+                    logResult("error: ${exception.code} (${exception.message})")
                 }
 
                 override fun onCanceled() {
-                    log("canceled")
+                    logResult("canceled")
                 }
             },
         )
     }
 
     private fun decrypt() {
-        val encryptedBytes = encryptedBytes ?: return log("decrypt: nothing to decrypt, tap Encrypt first")
+        val encryptedBytes = encryptedBytes ?: return logResult("decrypt: nothing to decrypt, tap Encrypt first")
         log("decrypt(keyStoreAlias = $keyStoreAlias, aad = $aad)")
         markAuthenticatorAES.decrypt(
             activity = this,
@@ -109,7 +101,7 @@ class AesFeatureActivity : AppCompatActivity() {
             negativeText = "Cancel",
             callback = object : DecryptAuthenticationCallback {
                 override fun onSuccessAuthenticate(plainText: String) {
-                    log("success: $plainText")
+                    logResult("success: $plainText")
                 }
 
                 override fun onFailedAuthenticate() {
@@ -117,11 +109,11 @@ class AesFeatureActivity : AppCompatActivity() {
                 }
 
                 override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
-                    log("error: ${exception.code} (${exception.message})")
+                    logResult("error: ${exception.code} (${exception.message})")
                 }
 
                 override fun onCanceled() {
-                    log("canceled")
+                    logResult("canceled")
                 }
             },
         )
@@ -134,10 +126,5 @@ class AesFeatureActivity : AppCompatActivity() {
         } catch (e: MarkAuthenticatorException) {
             log("error: ${e.code} (${e.message})")
         }
-    }
-
-    private fun log(message: String) {
-        Log.d("AesFeature", message)
-        findViewById<TextView>(R.id.tvLog).append("$message\n")
     }
 }

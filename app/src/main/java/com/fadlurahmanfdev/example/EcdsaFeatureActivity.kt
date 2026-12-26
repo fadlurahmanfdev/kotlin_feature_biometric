@@ -1,21 +1,17 @@
 package com.fadlurahmanfdev.example
 
-import android.os.Bundle
 import android.util.Base64
-import android.util.Log
-import android.widget.Button
-import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AppCompatActivity
+import com.fadlurahmanfdev.example.data.FeatureModel
+import com.fadlurahmanfdev.example.presentation.FeatureListActivity
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorECDSAV2
 import com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager
 import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallback
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 
-/** The ECDSA feature. Sub feature "Signing Biometric": generate a key, sign, then verify. */
-class EcdsaFeatureActivity : AppCompatActivity() {
-    private lateinit var markAuthenticatorECDSA: MarkAuthenticatorECDSAV2
+/** The ECDSA feature: generate a key, sign, then verify. */
+class EcdsaFeatureActivity : FeatureListActivity() {
+    private val markAuthenticatorECDSA by lazy { MarkAuthenticatorECDSAV2.create(this) }
     private val keyStoreManager = MarkAuthenticatorKeyStoreManager.create()
     private val keyStoreAlias = "example_ecdsa_v2_key"
     private var signatureBytes: ByteArray? = null
@@ -23,17 +19,13 @@ class EcdsaFeatureActivity : AppCompatActivity() {
     // The app decides what gets signed; verify must get the same bytes.
     private val message = "example/v1/ecdsa|Passw0rd!"
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-        setContentView(R.layout.activity_ecdsa_feature)
-        markAuthenticatorECDSA = MarkAuthenticatorECDSAV2.create(this)
-
-        findViewById<Button>(R.id.btnGenerateKey).setOnClickListener { generateKey() }
-        findViewById<Button>(R.id.btnBiometricChanged).setOnClickListener { isBiometricChanged() }
-        findViewById<Button>(R.id.btnSign).setOnClickListener { sign() }
-        findViewById<Button>(R.id.btnVerify).setOnClickListener { verify() }
-    }
+    override val screenTitle = "ECDSA"
+    override val items = listOf(
+        FeatureModel("Generate Key", "Create a signing key that needs a biometric for every use.") { generateKey() },
+        FeatureModel("Sign", "Sign the sample message after authentication.", showsPrompt = true) { sign() },
+        FeatureModel("Verify", "Verify the result of Sign. No prompt.") { verify() },
+        FeatureModel("Is Biometric Changed", "Check whether the key was invalidated.") { isBiometricChanged() },
+    )
 
     private fun generateKey() {
         val isStrongBoxSupported = MarkAuthenticator.create(this).isSupportStrongBox()
@@ -74,7 +66,7 @@ class EcdsaFeatureActivity : AppCompatActivity() {
             callback = object : SigningAuthenticationCallback {
                 override fun onSuccessAuthenticate(signatureBytes: ByteArray) {
                     this@EcdsaFeatureActivity.signatureBytes = signatureBytes
-                    log("success: ${signatureBytes.toBase64()}")
+                    logResult("success: ${signatureBytes.toBase64()}")
                 }
 
                 override fun onFailedAuthenticate() {
@@ -82,11 +74,11 @@ class EcdsaFeatureActivity : AppCompatActivity() {
                 }
 
                 override fun onErrorAuthenticate(exception: MarkAuthenticatorException) {
-                    log("error: ${exception.code} (${exception.message})")
+                    logResult("error: ${exception.code} (${exception.message})")
                 }
 
                 override fun onCanceled() {
-                    log("canceled")
+                    logResult("canceled")
                 }
             },
         )
@@ -113,9 +105,4 @@ class EcdsaFeatureActivity : AppCompatActivity() {
     }
 
     private fun ByteArray.toBase64() = Base64.encodeToString(this, Base64.NO_WRAP)
-
-    private fun log(message: String) {
-        Log.d("EcdsaFeature", message)
-        findViewById<TextView>(R.id.tvLog).append("$message\n")
-    }
 }
