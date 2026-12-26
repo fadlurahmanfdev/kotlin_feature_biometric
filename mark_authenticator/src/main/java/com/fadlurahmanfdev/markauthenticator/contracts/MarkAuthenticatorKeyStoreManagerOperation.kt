@@ -12,6 +12,9 @@ interface MarkAuthenticatorKeyStoreManagerOperation {
     /** See [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager.getKeyProtectionLevel]. */
     fun getKeyProtectionLevel(keyStoreAlias: String): KeyProtectionLevel
 
+    /** See [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager.getCertificate]. */
+    fun getCertificate(keyStoreAlias: String): ByteArray
+
     /** See [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorKeyStoreManager.deleteKey]. */
     fun deleteKey(keyStoreAlias: String)
 }

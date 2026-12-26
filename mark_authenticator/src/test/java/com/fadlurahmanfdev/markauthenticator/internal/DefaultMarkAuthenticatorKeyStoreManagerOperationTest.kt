@@ -1,5 +1,6 @@
 package com.fadlurahmanfdev.markauthenticator.internal
 
+import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultKeyStoreManager
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
@@ -9,13 +10,15 @@ import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorConstant
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class DefaultMarkAuthenticatorKeyStoreManagerOperationTest {
     private val vault = mockk<CryptoVaultKeyStoreManager>(relaxed = true)
-    private val sut = DefaultMarkAuthenticatorKeyStoreManagerOperation(vault)
+    private val certificates = mockk<CryptoVaultCertificateManager>()
+    private val sut = DefaultMarkAuthenticatorKeyStoreManagerOperation(vault, certificates)
 
     private fun failure(code: CryptoVaultErrorCode) = CryptoVaultException(code, "message")
 
@@ -38,6 +41,15 @@ class DefaultMarkAuthenticatorKeyStoreManagerOperationTest {
 
         every { vault.getKeyProtectionLevel("alias") } throws failure(CryptoVaultErrorCode.KEY_NOT_FOUND)
         assertEquals(ErrorConstant.SECRET_KEY_MISSING, codeOf { sut.getKeyProtectionLevel("alias") })
+    }
+
+    @Test
+    fun `getCertificate returns the vault answer and maps failure`() {
+        every { certificates.getCertificate("alias") } returns byteArrayOf(1)
+        assertArrayEquals(byteArrayOf(1), sut.getCertificate("alias"))
+
+        every { certificates.getCertificate("alias") } throws failure(CryptoVaultErrorCode.KEY_NOT_FOUND)
+        assertEquals(ErrorConstant.SECRET_KEY_MISSING, codeOf { sut.getCertificate("alias") })
     }
 
     @Test
