@@ -81,8 +81,8 @@ interface DecryptAuthenticationCallback : MarkAuthenticationCallback {
 }
 
 /**
- * Callback for EC signing flows
- * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorEC.signing]).
+ * Callback for signing flows, such as
+ * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorECDSAV2.sign].
  *
  * Possible outcomes:
  * - [onSuccessAuthenticate] with signature bytes
@@ -97,25 +97,4 @@ interface SigningAuthenticationCallback : MarkAuthenticationCallback {
     fun onSuccessAuthenticate(
         signatureBytes: ByteArray,
     )
-}
-
-/**
- * Callback for EC signature verification
- * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorEC.verify]).
- *
- * Verification uses the public key (not an AndroidKeyStore CryptoObject).
- *
- * Possible outcomes:
- * - [onSuccessAuthenticate] with `isVerify = true|false`
- * - [onFailedAuthenticate] / [onCanceled] / [onErrorAuthenticate]
- */
-interface VerifySigningAuthenticationCallback : MarkAuthenticationCallback {
-    /**
-     * Called after biometric gate (if shown) and public-key verification.
-     *
-     * Possible [isVerify] values:
-     * - `true` — signature is valid for the given text and public key
-     * - `false` — signature is invalid
-     */
-    fun onSuccessAuthenticate(isVerify: Boolean)
 }
