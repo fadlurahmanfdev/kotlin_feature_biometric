@@ -20,6 +20,7 @@ class WeakAuthenticatorFeatureActivity : FeatureListActivity() {
         },
     )
 
+    /** Shows the weak biometric prompt. */
     private fun authenticateBiometric() {
         markAuthenticator.authenticateBiometric(
             activity = this,
@@ -32,6 +33,7 @@ class WeakAuthenticatorFeatureActivity : FeatureListActivity() {
         )
     }
 
+    /** Shows the device credential prompt. */
     private fun authenticateDeviceCredential() {
         markAuthenticator.authenticateDeviceCredential(
             activity = this,
@@ -44,6 +46,7 @@ class WeakAuthenticatorFeatureActivity : FeatureListActivity() {
         )
     }
 
+    /** Logs every outcome of a prompt, labelled with [name]. */
     private fun callback(name: String) = object : WeakAuthenticationCallback {
         override fun onSuccessAuthenticate() {
             logResult("$name authentication succeeded.")

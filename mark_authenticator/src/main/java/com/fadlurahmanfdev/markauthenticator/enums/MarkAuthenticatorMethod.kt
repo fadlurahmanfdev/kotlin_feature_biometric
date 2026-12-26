@@ -1,26 +1,13 @@
 package com.fadlurahmanfdev.markauthenticator.enums
 
 /**
- * Authentication methods accepted by checker APIs such as
- * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.checkAuthenticatorStatus]
+ * The method to ask about in [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.checkAuthenticatorStatus]
  * and [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.canAuthenticate].
- *
- * Possible values:
- * - [BIOMETRIC]
- * - [DEVICE_CREDENTIAL]
  */
 enum class MarkAuthenticatorMethod {
-    /**
-     * Weak biometric authentication (fingerprint, face, and equivalent weak classes).
-     *
-     * Related prompts: [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.authenticateBiometric]
-     */
+    /** A biometric such as fingerprint or face, including weak ones. */
     BIOMETRIC,
 
-    /**
-     * Device credential authentication (PIN, pattern, or password).
-     *
-     * Related prompts: [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.authenticateDeviceCredential]
-     */
+    /** The screen lock PIN, pattern or password. */
     DEVICE_CREDENTIAL,
 }

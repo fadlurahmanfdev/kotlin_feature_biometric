@@ -19,12 +19,14 @@ import com.fadlurahmanfdev.markauthenticator.internal.constant.ErrorMessageConst
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidPromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 
+/** Implements [MarkAuthenticatorAES] with crypto_vault and the biometric prompt. */
 internal class DefaultMarkAuthenticatorAESOperation(
     private val cryptoVaultAES: CryptoVaultAESAndroidKeyStore,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorAESOperation {
 
     companion object {
+        /** Wires the crypto_vault and prompt classes. */
         fun create(context: Context): MarkAuthenticatorAESOperation =
             DefaultMarkAuthenticatorAESOperation(
                 cryptoVaultAES = CryptoVaultAESAndroidKeyStore.create(),
@@ -132,6 +134,7 @@ internal class DefaultMarkAuthenticatorAESOperation(
         )
     }
 
+    /** Wraps a vault cipher operation so the prompt can unlock it. */
     private fun CryptoVaultCipherOperation.toPending() =
         PendingKeyOperation(BiometricPrompt.CryptoObject(cipher), ::finish)
 

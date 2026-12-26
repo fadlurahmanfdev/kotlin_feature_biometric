@@ -28,6 +28,7 @@ class RsaPssFeatureActivity : FeatureListActivity() {
         FeatureModel("Is Biometric Changed", "Check whether the key was invalidated.") { isBiometricChanged() },
     )
 
+    /** Creates the sample key and logs the result. */
     private fun generateKey() {
         val isStrongBoxSupported = MarkAuthenticator.create(this).isSupportStrongBox()
         log("isSupportStrongBox() = $isStrongBoxSupported")
@@ -51,6 +52,7 @@ class RsaPssFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Signs the sample message. */
     private fun sign() {
         log("sign(keyStoreAlias = $keyStoreAlias, message = $message)")
         markAuthenticatorRSAPSS.sign(
@@ -82,6 +84,7 @@ class RsaPssFeatureActivity : FeatureListActivity() {
         )
     }
 
+    /** Verifies the last signature. */
     private fun verify() {
         val signatureBytes = signatureBytes ?: return log("verify: nothing to verify, tap Sign first")
         log("verify(keyStoreAlias = $keyStoreAlias, message = $message)")
@@ -93,6 +96,7 @@ class RsaPssFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Logs whether the key was invalidated. */
     private fun isBiometricChanged() {
         log("isBiometricChanged(keyStoreAlias = $keyStoreAlias)")
         try {
@@ -102,5 +106,6 @@ class RsaPssFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Base64 text for the log. */
     private fun ByteArray.toBase64() = Base64.encodeToString(this, Base64.NO_WRAP)
 }

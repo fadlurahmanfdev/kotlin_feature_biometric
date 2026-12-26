@@ -10,21 +10,11 @@ import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorExceptio
 import com.fadlurahmanfdev.markauthenticator.internal.DefaultMarkAuthenticatorOperation
 
 /**
- * Capability checks and prompt-only authentication for Mark Authenticator.
+ * Checks what the device supports and what the user has enrolled, and shows prompts that confirm the user is
+ * present.
  *
- * Check what the device supports and the user has enrolled, then show **weak biometric** or **device
- * credential** prompts that only prove local user presence. The prompts do **not** bind authentication to
- * KeyStore crypto.
- *
- * Grouped APIs:
- * 1. Hardware support — [isDeviceSupportFingerprint], [isDeviceSupportFaceAuth], [isDeviceSupportBiometric],
- *    [isSupportStrongBox]
- * 2. Enrollment — [isBiometricEnrolled], [isDeviceCredentialEnrolled]
- * 3. Status helpers — [checkAuthenticatorStatus], [checkSecureAuthentication], [canAuthenticate]
- * 4. Prompt authentication — [authenticateBiometric], [authenticateDeviceCredential]
- *
- * Related entry points:
- * - [MarkAuthenticatorAES] / [MarkAuthenticatorECDSA] for crypto-bound strong biometric flows
+ * These prompts are not tied to a KeyStore key. To protect data or sign it, use [MarkAuthenticatorAES],
+ * [MarkAuthenticatorECDSA] or one of the other key classes.
  */
 class MarkAuthenticator internal constructor(
     private val operation: MarkAuthenticatorOperation,
@@ -32,9 +22,10 @@ class MarkAuthenticator internal constructor(
 
     companion object {
         /**
-         * Creates a [MarkAuthenticator] bound to [context].
+         * Creates a [MarkAuthenticator].
          *
-         * @param context application or activity context used for prompts and capability checks.
+         * @param context Context used to show prompts.
+         * @return A new [MarkAuthenticator].
          */
         fun create(context: Context): MarkAuthenticator {
             return MarkAuthenticator(
@@ -44,21 +35,18 @@ class MarkAuthenticator internal constructor(
     }
 
     /**
-     * Shows a weak biometric authentication prompt (fingerprint / face / equivalent).
+     * Shows a biometric prompt that accepts weak biometrics, such as some face unlock implementations.
      *
-     * Possible [confirmationRequired] values:
-     * - `true` — request extra confirmation when supported by the device
-     * - `false` — skip extra confirmation when allowed
+     * Check [canAuthenticate] with [MarkAuthenticatorMethod.BIOMETRIC] first.
      *
-     * Possible [callback] outcomes ([WeakAuthenticationCallback]):
-     * - [WeakAuthenticationCallback.onSuccessAuthenticate] — user authenticated
-     * - [WeakAuthenticationCallback.onFailedAuthenticate] — biometric mismatch / retryable fail
-     * - [WeakAuthenticationCallback.onCanceled] — user/system canceled
-     * - [WeakAuthenticationCallback.onErrorAuthenticate] — fatal error with [MarkAuthenticatorException]
-     *
-     * Related:
-     * - Prerequisite: [canAuthenticate] / [isBiometricEnrolled]
-     * - Strong crypto alternatives: [MarkAuthenticatorAES.encrypt], [MarkAuthenticatorECDSA.sign]
+     * @param activity Activity that hosts the biometric prompt.
+     * @param title Title of the prompt.
+     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
+     * @param description Text that tells the user why they are asked to authenticate.
+     * @param negativeText Label of the cancel button.
+     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
+     *   ignore it.
+     * @param callback Receives success, a failed attempt, a cancellation or an error.
      */
     fun authenticateBiometric(
         activity: FragmentActivity,
@@ -79,18 +67,19 @@ class MarkAuthenticator internal constructor(
     )
 
     /**
-     * Shows a device credential authentication prompt (PIN / pattern / password).
+     * Shows a prompt for the screen lock PIN, pattern or password.
      *
-     * Possible [confirmationRequired] values:
-     * - `true` — request extra confirmation when supported
-     * - `false` — skip extra confirmation when allowed
+     * Needs Android 11 or newer. On older versions AndroidX rejects a prompt that offers only the device credential
+     * and this function throws `IllegalArgumentException`.
      *
-     * Possible [callback] outcomes: same as [authenticateBiometric]
-     * ([WeakAuthenticationCallback] success / failed / canceled / error).
-     *
-     * Related:
-     * - Prerequisite: [isDeviceCredentialEnrolled] /
-     *   [canAuthenticate]
+     * @param activity Activity that hosts the biometric prompt.
+     * @param title Title of the prompt.
+     * @param subTitle Subtitle of the prompt. `null` or blank shows none.
+     * @param description Text that tells the user why they are asked to authenticate.
+     * @param negativeText Not shown, because a device credential prompt has no cancel button label of its own.
+     * @param confirmationRequired Asks for a confirm tap after a passive biometric such as face. The system may
+     *   ignore it.
+     * @param callback Receives success, a failed attempt, a cancellation or an error.
      */
     fun authenticateDeviceCredential(
         activity: FragmentActivity,
@@ -111,120 +100,74 @@ class MarkAuthenticator internal constructor(
     )
 
     /**
-     * Returns whether the device supports StrongBox-backed KeyStore keys.
+     * Checks whether the device has StrongBox, a separate secure chip for keys.
      *
-     * Possible values:
-     * - `true` — StrongBox feature is present (typically pass to AES/EC `strongBoxBacked`)
-     * - `false` — StrongBox is unavailable; use software/TEE KeyStore instead
-     *
-     * Related: [MarkAuthenticatorAES.generateKey], [MarkAuthenticatorECDSA.generateKey]
-     *
-     * Also useful with [checkSecureAuthentication] when planning
-     * crypto-bound flows that may return [MarkAuthenticationStatus] values.
+     * @return `true` when `strongBoxBacked` can be used to generate a key.
      */
     fun isSupportStrongBox(): Boolean = operation.isSupportStrongBox()
 
     /**
-     * Returns whether fingerprint hardware is available.
+     * Checks for fingerprint hardware. It does not check whether a fingerprint is enrolled.
      *
-     * Possible values:
-     * - `true` — fingerprint hardware/feature is present
-     * - `false` — no fingerprint hardware/feature
-     *
-     * Related: [isDeviceSupportFaceAuth], [isDeviceSupportBiometric], [isBiometricEnrolled]
+     * @return `true` when the device has it.
      */
     fun isDeviceSupportFingerprint(): Boolean = operation.isDeviceSupportFingerprint()
 
     /**
-     * Returns whether face authentication hardware/feature is available.
+     * Checks for face authentication hardware. Before Android 10 only Samsung's face feature is detected.
      *
-     * Possible values:
-     * - `true` — face auth feature is present (including some OEM face features)
-     * - `false` — face auth is not available
-     *
-     * Related: [isDeviceSupportFingerprint], [isDeviceSupportBiometric], [isBiometricEnrolled]
+     * @return `true` when the device has it.
      */
     fun isDeviceSupportFaceAuth(): Boolean = operation.isDeviceSupportFaceAuth()
 
     /**
-     * Returns whether at least one biometric modality is supported
-     * (fingerprint and/or face).
+     * Checks for fingerprint or face hardware.
      *
-     * Possible values:
-     * - `true` — [isDeviceSupportFingerprint] or [isDeviceSupportFaceAuth] is `true`
-     * - `false` — no supported biometric modality
-     *
-     * Related: [isBiometricEnrolled], [canAuthenticate], [authenticateBiometric]
+     * @return `true` when the device has either.
      */
     fun isDeviceSupportBiometric(): Boolean = operation.isDeviceSupportBiometric()
 
     /**
-     * Returns whether at least one biometric credential is enrolled and usable
-     * for weak biometric authentication.
+     * Checks whether a weak biometric prompt can be used now. Before Android 11 only enrolled fingerprints are
+     * counted.
      *
-     * Possible values:
-     * - `true` — [checkAuthenticatorStatus] for [MarkAuthenticatorMethod.BIOMETRIC] is [MarkAuthenticationStatus.SUCCESS]
-     * - `false` — biometric cannot be used right now (no hardware, none enrolled, etc.)
-     *
-     * Related: [isDeviceSupportBiometric], [canAuthenticate], [authenticateBiometric]
+     * @return `true` when [checkAuthenticatorStatus] for biometric is [MarkAuthenticationStatus.SUCCESS].
      */
     fun isBiometricEnrolled(): Boolean = operation.isBiometricEnrolled()
 
     /**
-     * Returns whether a device credential (PIN, pattern, or password) is enrolled.
+     * Checks whether the user has set a screen lock PIN, pattern or password.
      *
-     * Possible values:
-     * - `true` — device is secure with an enrolled credential
-     * - `false` — no device credential enrolled
-     *
-     * Related: [canAuthenticate], [authenticateDeviceCredential]
+     * @return `true` when one is set.
      */
     fun isDeviceCredentialEnrolled(): Boolean = operation.isDeviceCredentialEnrolled()
 
     /**
-     * Returns normalized capability status for [method].
+     * Tells whether a method can be used now, and if not, why. Before Android 11 the biometric answer only counts
+     * enrolled fingerprints.
      *
-     * Possible [method] values:
-     * - [MarkAuthenticatorMethod.BIOMETRIC]
-     * - [MarkAuthenticatorMethod.DEVICE_CREDENTIAL]
-     *
-     * Possible return values ([MarkAuthenticationStatus]):
-     * - [MarkAuthenticationStatus.SUCCESS]
-     * - [MarkAuthenticationStatus.NO_HARDWARE]
-     * - [MarkAuthenticationStatus.UNAVAILABLE]
-     * - [MarkAuthenticationStatus.NONE_ENROLLED]
-     * - [MarkAuthenticationStatus.SECURITY_UPDATE_REQUIRED]
-     * - [MarkAuthenticationStatus.UNKNOWN]
-     *
-     * Related: [canAuthenticate], [checkSecureAuthentication], [isBiometricEnrolled], [isDeviceCredentialEnrolled]
+     * @param method [MarkAuthenticatorMethod.BIOMETRIC] (weak biometric) or
+     *   [MarkAuthenticatorMethod.DEVICE_CREDENTIAL].
+     * @return The status of [method].
      */
     fun checkAuthenticatorStatus(method: MarkAuthenticatorMethod): MarkAuthenticationStatus =
         operation.checkAuthenticatorStatus(method)
 
     /**
-     * Returns normalized status for **strong** biometric authentication
-     * (required by encrypt / decrypt / signing crypto flows).
+     * Tells whether a strong biometric can be used now. The key classes need one unless the key allows the device
+     * credential.
      *
-     * Possible return values: same as [checkAuthenticatorStatus].
-     *
-     * Related: [MarkAuthenticatorAES.encrypt], [MarkAuthenticatorAES.decrypt], [MarkAuthenticatorECDSA.sign]
+     * @return The strong biometric status.
      */
     fun checkSecureAuthentication(): MarkAuthenticationStatus =
         operation.checkSecureAuthentication()
 
     /**
-     * Shortcut for `checkAuthenticatorStatus(method) == MarkAuthenticationStatus.SUCCESS`.
+     * Shortcut for checking that [checkAuthenticatorStatus] returns [MarkAuthenticationStatus.SUCCESS].
      *
-     * Possible [method] values:
-     * - [MarkAuthenticatorMethod.BIOMETRIC]
-     * - [MarkAuthenticatorMethod.DEVICE_CREDENTIAL]
-     *
-     * Possible return values:
-     * - `true` — authentication can be performed now
-     * - `false` — cannot authenticate (see [checkAuthenticatorStatus] for why)
-     *
-     * Related: [checkAuthenticatorStatus], [authenticateBiometric],
-     * [authenticateDeviceCredential]
+     * @param method [MarkAuthenticatorMethod.BIOMETRIC] (weak biometric) or
+     *   [MarkAuthenticatorMethod.DEVICE_CREDENTIAL].
+     * @return `true` when [method] can be used now.
      */
     fun canAuthenticate(method: MarkAuthenticatorMethod): Boolean =
         operation.canAuthenticate(method)

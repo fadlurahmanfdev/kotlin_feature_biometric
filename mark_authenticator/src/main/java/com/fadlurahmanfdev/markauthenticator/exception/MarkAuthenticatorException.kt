@@ -1,34 +1,24 @@
 package com.fadlurahmanfdev.markauthenticator.exception
 
 /**
- * Domain exception exposed to consumer applications.
+ * The error this library reports. Functions that show a prompt pass it to
+ * [com.fadlurahmanfdev.markauthenticator.callback.MarkAuthenticationCallback.onErrorAuthenticate]; the others
+ * throw it.
  *
- * Public APIs surface failures via callbacks ([com.fadlurahmanfdev.markauthenticator.callback.MarkAuthenticationCallback.onErrorAuthenticate])
- * or by throwing this type from synchronous helpers (for example key generation).
+ * Codes from the library:
+ * - `KEY_PAIR_MISSING`, `SECRET_KEY_MISSING`: there is no key under the alias. Generate one.
+ * - `KEY_PAIR_ALREADY_EXIST`, `SECRET_KEY_ALREADY_EXIST`: the alias is taken.
+ * - `KEY_PERMANENTLY_INVALIDATED`: delete the key and generate a new one.
+ * - `BAD_PADDING`: the payload cannot be decrypted with this key and input.
+ * - `UNABLE_FETCH_GET_SECRET_KEY`: KeyStore cannot be read.
+ * - `UNABLE_TO_DELETE_SECRET_KEY`: the key could not be deleted.
+ * - `UNABLE_SECURE_AUTHENTICATE`: any other failure. See [cause].
  *
- * Use [code] for deterministic branching; use [message]/[cause] for logging/UI.
+ * A code that is a number comes from `BiometricPrompt`, such as a lockout after too many attempts.
  *
- * Possible [code] values (library-defined):
- * - `CRYPTO_OBJECT_MISSING`
- * - `CRYPTO_OBJECT_SIGNATURE_MISSING`
- * - `CIPHER_MISSING`
- * - `KEY_PAIR_MISSING`
- * - `KEY_PAIR_ALREADY_EXIST`
- * - `UNABLE_FETCH_GET_SECRET_KEY`
- * - `SECRET_KEY_MISSING`
- * - `SECRET_KEY_ALREADY_EXIST`
- * - `UNABLE_SECURE_AUTHENTICATE`
- * - `KEY_PERMANENTLY_INVALIDATED`
- * - `UNABLE_TO_DELETE_SECRET_KEY`
- * - `UNABLE_TO_DELETE_KEY_PAIR`
- * - `UNABLE_TO_DETECT_BIOMETRIC_CHANGE`
- * - `BAD_PADDING`
- * - platform biometric error codes as decimal strings (from `BiometricPrompt` errorCode)
- * - other implementation-specific strings (for example missing-key detection helpers)
- *
- * @property code machine-readable error code
- * @property message human-readable description from platform or library
- * @property cause underlying throwable when available
+ * @property code Stable value to branch on.
+ * @property message Explanation for logs. Do not branch on it.
+ * @property cause The underlying error, when there is one.
  */
 data class MarkAuthenticatorException(
     val code: String,

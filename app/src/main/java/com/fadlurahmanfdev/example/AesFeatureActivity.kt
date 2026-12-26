@@ -28,6 +28,7 @@ class AesFeatureActivity : FeatureListActivity() {
         FeatureModel("Is Biometric Changed", "Check whether the key was invalidated.") { isBiometricChanged() },
     )
 
+    /** Creates the sample key and logs the result. */
     private fun generateKey() {
         val isStrongBoxSupported = MarkAuthenticator.create(this).isSupportStrongBox()
         log("isSupportStrongBox() = $isStrongBoxSupported")
@@ -54,6 +55,7 @@ class AesFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Encrypts the sample text. */
     private fun encrypt() {
         val plainText = "Passw0rd!"
         log("encrypt(keyStoreAlias = $keyStoreAlias, plainText = $plainText, aad = $aad)")
@@ -87,6 +89,7 @@ class AesFeatureActivity : FeatureListActivity() {
         )
     }
 
+    /** Decrypts the last payload. */
     private fun decrypt() {
         val encryptedBytes = encryptedBytes ?: return logResult("decrypt: nothing to decrypt, tap Encrypt first")
         log("decrypt(keyStoreAlias = $keyStoreAlias, aad = $aad)")
@@ -119,6 +122,7 @@ class AesFeatureActivity : FeatureListActivity() {
         )
     }
 
+    /** Logs whether the key was invalidated. */
     private fun isBiometricChanged() {
         log("isBiometricChanged(keyStoreAlias = $keyStoreAlias)")
         try {

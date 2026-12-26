@@ -18,11 +18,13 @@ import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.AndroidP
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDataSource
 import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptRequest
 
+/** Capability checks and weak prompts behind [MarkAuthenticator]. */
 internal class DefaultMarkAuthenticatorOperation internal constructor(
     private val promptDataSource: PromptDataSource,
     private val capabilityDataSource: DeviceCapabilityDataSource,
 ) : MarkAuthenticatorOperation {
     companion object {
+        /** Wires the Android data sources. */
         fun create(context: Context): MarkAuthenticatorOperation {
             return DefaultMarkAuthenticatorOperation(
                 promptDataSource = AndroidPromptDataSource(context),
@@ -134,6 +136,7 @@ internal class DefaultMarkAuthenticatorOperation internal constructor(
         return capabilityDataSource.isDeviceSecure()
     }
 
+    /** Status for one type. Below Android 11 it falls back to fingerprint and screen lock checks. */
     private fun checkAuthenticatorStatusByType(type: MarkAuthenticationType): MarkAuthenticationStatus {
         if (capabilityDataSource.sdkInt >= Build.VERSION_CODES.R) {
             val androidAuthenticator = when (type) {

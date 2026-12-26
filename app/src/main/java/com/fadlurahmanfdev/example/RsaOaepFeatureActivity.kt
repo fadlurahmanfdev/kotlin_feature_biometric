@@ -26,6 +26,7 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         FeatureModel("Is Biometric Changed", "Check whether the key was invalidated.") { isBiometricChanged() },
     )
 
+    /** Creates the sample key and logs the result. */
     private fun generateKey() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             return log("RSA-OAEP needs Android 15 or newer")
@@ -52,6 +53,7 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Encrypts the sample text. */
     private fun encrypt() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             return log("RSA-OAEP needs Android 15 or newer")
@@ -67,6 +69,7 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Decrypts the last payload. */
     private fun decrypt() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             return logResult("RSA-OAEP needs Android 15 or newer")
@@ -101,6 +104,7 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         )
     }
 
+    /** Logs whether the key was invalidated. */
     private fun isBiometricChanged() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             return log("RSA-OAEP needs Android 15 or newer")
@@ -113,5 +117,6 @@ class RsaOaepFeatureActivity : FeatureListActivity() {
         }
     }
 
+    /** Base64 text for the log. */
     private fun ByteArray.toBase64() = Base64.encodeToString(this, Base64.NO_WRAP)
 }

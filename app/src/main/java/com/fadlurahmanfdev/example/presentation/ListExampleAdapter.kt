@@ -10,11 +10,13 @@ import androidx.recyclerview.widget.RecyclerView
 import com.fadlurahmanfdev.example.R
 import com.fadlurahmanfdev.example.data.FeatureModel
 
+/** Shows the rows of a feature list. */
 class ListExampleAdapter(
     private val items: List<FeatureModel>,
     private val onClick: (FeatureModel) -> Unit,
 ) : RecyclerView.Adapter<ListExampleAdapter.ViewHolder>() {
 
+    /** Views of one row. */
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val icon: ImageView = view.findViewById(R.id.ivIcon)
         val title: TextView = view.findViewById(R.id.tvFeatureTitle)

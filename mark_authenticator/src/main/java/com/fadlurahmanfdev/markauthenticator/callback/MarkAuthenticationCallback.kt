@@ -3,77 +3,56 @@ package com.fadlurahmanfdev.markauthenticator.callback
 import com.fadlurahmanfdev.markauthenticator.exception.MarkAuthenticatorException
 
 /**
- * Base callback for all Mark Authenticator prompt flows.
- *
- * Possible outcomes shared by all prompt APIs:
- * - [onFailedAuthenticate] — retryable mismatch
- * - [onErrorAuthenticate] — terminal error with [MarkAuthenticatorException.code]
- * - [onCanceled] — user/system canceled the prompt
+ * What every biometric prompt can report back. You implement one of the interfaces below, each of which adds its
+ * own success function.
  */
 interface MarkAuthenticationCallback {
     /**
-     * Called when authentication input is recognized as incorrect but the flow can continue
-     * (for example wrong fingerprint attempt).
+     * The biometric was not recognized, for example the wrong finger. The prompt stays open and the user can try
+     * again.
      */
     fun onFailedAuthenticate()
 
     /**
-     * Called when authentication fails with a concrete error.
+     * The operation failed and the prompt is closed.
      *
-     * @param exception machine-readable [MarkAuthenticatorException.code], optional message/cause.
+     * @param exception Says what went wrong. Branch on [MarkAuthenticatorException.code].
      */
     fun onErrorAuthenticate(exception: MarkAuthenticatorException)
 
-    /**
-     * Called when the user or system cancels the prompt.
-     *
-     * Default is no-op so callers may omit it.
-     */
+    /** The user or the system closed the prompt. Does nothing unless you override it. */
     fun onCanceled() {}
 }
 
 /**
- * Callback for weak biometric and device-credential authentication
- * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator]).
- *
- * Possible outcomes:
- * - [onSuccessAuthenticate]
- * - [onFailedAuthenticate]
- * - [onCanceled]
- * - [onErrorAuthenticate]
+ * Result of [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.authenticateBiometric] and
+ * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticator.authenticateDeviceCredential].
  */
 interface WeakAuthenticationCallback : MarkAuthenticationCallback {
-    /**
-     * Called when authentication succeeds (presence check only; no crypto payload).
-     */
+    /** The user authenticated. This only shows that they are present: no key was used. */
     fun onSuccessAuthenticate()
 }
 
-/**
- * Callback for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES.encrypt].
- */
+/** Result of [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES.encrypt]. */
 interface EncryptAuthenticationCallback : MarkAuthenticationCallback {
     /**
-     * Called when authentication succeeds and encryption completed.
+     * The text was encrypted.
      *
-     * @param encryptedBytes `nonce (12) | cipher text | tag (16)`: keep it as is for decryption.
+     * @param encryptedBytes The payload: a 12 byte nonce, the cipher text, then a 16 byte tag. Store it as it is
+     *   and pass it to `decrypt`.
      */
     fun onSuccessAuthenticate(encryptedBytes: ByteArray)
 }
 
 /**
- * Callback for AES decrypt flows
- * ([com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES.decrypt]).
- *
- * Possible outcomes:
- * - [onSuccessAuthenticate] with plaintext
- * - [onFailedAuthenticate] / [onCanceled] / [onErrorAuthenticate]
+ * Result of [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorAES.decrypt] and
+ * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAOAEP.decrypt].
  */
 interface DecryptAuthenticationCallback : MarkAuthenticationCallback {
     /**
-     * Called when strong biometric succeeds and decryption completed.
+     * The payload was decrypted.
      *
-     * @param plainText decrypted UTF-8 text.
+     * @param plainText The decrypted text, read as UTF-8.
      */
     fun onSuccessAuthenticate(
         plainText: String,
@@ -81,18 +60,16 @@ interface DecryptAuthenticationCallback : MarkAuthenticationCallback {
 }
 
 /**
- * Callback for signing flows, such as
- * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorECDSA.sign].
- *
- * Possible outcomes:
- * - [onSuccessAuthenticate] with signature bytes
- * - [onFailedAuthenticate] / [onCanceled] / [onErrorAuthenticate]
+ * Result of the `sign` function of [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorECDSA],
+ * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorED25519] and
+ * [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorRSAPSS].
  */
 interface SigningAuthenticationCallback : MarkAuthenticationCallback {
     /**
-     * Called when strong biometric succeeds and signing completed.
+     * The data was signed.
      *
-     * @param signatureBytes signature bytes as the algorithm produces them (encode for transport if needed).
+     * @param signatureBytes The raw signature. Its format depends on the algorithm; see `sign`. Encode it if you
+     *   send it as text.
      */
     fun onSuccessAuthenticate(
         signatureBytes: ByteArray,

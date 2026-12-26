@@ -5,6 +5,7 @@ import com.fadlurahmanfdev.markauthenticator.callback.SigningAuthenticationCallb
 
 /** Operation contract for [com.fadlurahmanfdev.markauthenticator.api.MarkAuthenticatorED25519]. */
 interface MarkAuthenticatorED25519Operation {
+    /** Creates the key. */
     fun generateKey(
         keyStoreAlias: String,
         userAuthenticationValiditySeconds: Int,
@@ -14,6 +15,7 @@ interface MarkAuthenticatorED25519Operation {
         attestationChallenge: ByteArray?,
     ): ByteArray
 
+    /** Signs with the key, prompting when needed. */
     fun sign(
         activity: FragmentActivity,
         keyStoreAlias: String,
@@ -27,7 +29,9 @@ interface MarkAuthenticatorED25519Operation {
         confirmationRequired: Boolean,
     )
 
+    /** Checks a signature. No prompt. */
     fun verify(keyStoreAlias: String, data: ByteArray, signatureBytes: ByteArray): Boolean
 
+    /** Tells whether Android invalidated the key. */
     fun isBiometricChanged(keyStoreAlias: String): Boolean
 }
