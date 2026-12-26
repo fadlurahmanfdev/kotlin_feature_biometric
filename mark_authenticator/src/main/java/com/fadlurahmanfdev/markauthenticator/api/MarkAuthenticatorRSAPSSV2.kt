@@ -89,9 +89,6 @@ class MarkAuthenticatorRSAPSSV2 internal constructor(
         operation.verify(keyStoreAlias, data, signatureBytes)
 
      /** Returns the certificate chain (DER) of the key, leaf first. It proves nothing until a server checks it. */
-    fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
-        operation.getCertificateChain(keyStoreAlias)
-
     /** Same as [MarkAuthenticatorECDSAV2.isBiometricChanged], for an RSA key. */
     fun isBiometricChanged(keyStoreAlias: String): Boolean = operation.isBiometricChanged(keyStoreAlias)
 }

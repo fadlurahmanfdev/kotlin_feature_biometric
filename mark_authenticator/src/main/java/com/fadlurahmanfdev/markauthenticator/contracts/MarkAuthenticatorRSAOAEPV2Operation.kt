@@ -32,7 +32,5 @@ interface MarkAuthenticatorRSAOAEPV2Operation {
         confirmationRequired: Boolean,
     )
 
-    fun getCertificateChain(keyStoreAlias: String): List<ByteArray>
-
     fun isBiometricChanged(keyStoreAlias: String): Boolean
 }

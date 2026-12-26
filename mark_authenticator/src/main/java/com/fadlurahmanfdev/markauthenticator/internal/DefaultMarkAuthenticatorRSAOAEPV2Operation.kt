@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
-import com.fadlurahmanfdev.crypto_vault.api.CryptoVaultCertificateManager
 import com.fadlurahmanfdev.crypto_vault.api.encryption.CryptoVaultRSAOAEPAndroidKeyStore
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultErrorCode
 import com.fadlurahmanfdev.crypto_vault.exception.CryptoVaultException
@@ -23,7 +22,6 @@ import com.fadlurahmanfdev.markauthenticator.internal.dependency.prompt.PromptDa
 @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
 internal class DefaultMarkAuthenticatorRSAOAEPV2Operation(
     private val rsaOaep: CryptoVaultRSAOAEPAndroidKeyStore,
-    private val certificateManager: CryptoVaultCertificateManager,
     private val promptDataSource: PromptDataSource,
 ) : MarkAuthenticatorRSAOAEPV2Operation {
 
@@ -31,7 +29,6 @@ internal class DefaultMarkAuthenticatorRSAOAEPV2Operation(
         fun create(context: Context): MarkAuthenticatorRSAOAEPV2Operation =
             DefaultMarkAuthenticatorRSAOAEPV2Operation(
                 rsaOaep = CryptoVaultRSAOAEPAndroidKeyStore.create(),
-                certificateManager = CryptoVaultCertificateManager.create(),
                 promptDataSource = AndroidPromptDataSource(context),
             )
     }
@@ -96,9 +93,6 @@ internal class DefaultMarkAuthenticatorRSAOAEPV2Operation(
             onSuccess = { callback.onSuccessAuthenticate(it.decodeToString()) },
         )
     }
-
-    override fun getCertificateChain(keyStoreAlias: String): List<ByteArray> =
-        read { certificateManager.getCertificateChain(keyStoreAlias) }
 
     override fun isBiometricChanged(keyStoreAlias: String): Boolean =
         isKeyInvalidated(ErrorConstant.KEY_PAIR_MISSING) {
