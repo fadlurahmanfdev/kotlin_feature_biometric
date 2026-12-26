@@ -16,7 +16,8 @@ internal class PendingKeyOperation(
 
 /**
  * Runs [direct] straight away when the key allows it (a timed key that is still valid). Otherwise prompts:
- * bound to the [CryptoObject][BiometricPrompt.CryptoObject] from [start] for a per-use key, or plain followed by [direct] for a timed key.
+ * bound to the [CryptoObject][BiometricPrompt.CryptoObject] from [start] for a per-use key,
+ * or plain followed by [direct] for a timed key.
  */
 internal fun PromptDataSource.authenticateKey(
     activity: FragmentActivity,
